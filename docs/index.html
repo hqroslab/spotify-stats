@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Spotify stats</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="theme-color" content="#0e1014">
+<style>
+/* Look: dark like a music app, soft surfaces without borders, one mint accent.
+   Colours, fonts and sizes are tokens here; everything below uses them. */
+:root {
+	--scheme: dark;
+	--bg: #0e1014; --surface: #161920; --surface-2: #1e222a; --hover: #1d2129; --line: #2a2f39; --line-soft: #20242c; --grid: #242934;
+	--text: #eceef2; --text-2: #a9afbb; --text-3: #737a88; --link: #9cc3ff;
+	--accent: #5be49b; --accent-soft: rgba(91, 228, 155, 0.11);
+	--up: #5be49b; --down: #ff8a7a;
+	--c1: #5be49b; --c2: #8fb4ff; --c3: #ffc35c; --c4: #f08bd2; --c5: #6ee0e0; --c6: #ff8a7a; --c7: #b99cff; --c8: #e6e8ec;
+	--font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --font-num: var(--font);
+	--fs: 14px; --maxw: 1320px; --pad: 16px; --gap: 16px; --gap-lg: 28px;
+	--radius: 18px; --radius-sm: 10px; --radius-lg: 24px; --radius-pill: 999px;
+	--head-bg: rgba(14, 16, 20, 0.82); --head-line: 1px solid #191c23;
+	--brand-font: 700 16px/1 var(--font); --logo-bg: #1e222a; --logo-line: #1e222a; --logo-fg: var(--accent);
+	--hero-font: 750 68px/0.9 var(--font); --hero-color: var(--text);
+	--h2-font: 650 16.5px/1.3 var(--font); --h3-font: 760 36px/1.08 var(--font);
+	--num-font: 720 30px/1.05 var(--font); --z-font: 650 15px/1.2 var(--font); --mini-font: 680 21px/1.15 var(--font);
+	--card-border: 0; --card-shadow: none; --card-pad: 20px 22px 22px;
+	--ctl-bg: var(--surface-2); --ctl-border: 0; --ctl-on-bg: var(--text); --ctl-on-fg: #0e1014; --seg-bg: var(--surface-2);
+	--input-bg: var(--surface); --input-border: 1px solid var(--line);
+	--bar-h: 8px; --bar-radius: 999px; --bar-bg: var(--accent); --bar-bg-2: #8fb4ff;
+	--col-bg: var(--accent); --col-radius: 6px; --heat-empty: var(--surface-2); --heat-radius: 4px;
+	--pic-radius: 8px;
+	--dlg-bg: #15181f; --dlg-border: 1px solid #23272f; --dlg-shadow: 0 30px 90px rgba(0, 0, 0, 0.6); --backdrop: rgba(5, 6, 9, 0.72);
+	--mini-bg: var(--surface-2); --mini-border: 0;
+	--tip-bg: #252a34; --tip-fg: var(--text); --tip-muted: #9aa1ae; --tip-border: 1px solid #323845; --tip-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+/* ---------- layout and components ---------- */
+* { box-sizing: border-box; }
+html { background: var(--bg); color-scheme: var(--scheme); }
+body { margin: 0; color: var(--text); background: var(--bg); font: var(--fs)/1.45 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* header */
+header.head { position: sticky; top: 0; z-index: 40; background: var(--head-bg); border-bottom: var(--head-line); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+.head-inner { max-width: var(--maxw); margin: 0 auto; padding: 12px var(--pad); display: flex; align-items: center; flex-wrap: wrap; gap: 10px 28px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font: var(--brand-font); white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.logo { width: 28px; height: 28px; flex: none; display: block; }
+.logo rect { fill: var(--logo-bg); stroke: var(--logo-line); }
+.logo path { fill: var(--logo-fg); }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button { flex: none; cursor: pointer; white-space: nowrap; }
+.updated, .run { margin-left: auto; font-size: 12px; color: var(--text-3); }
+.run { display: none; color: var(--accent); font-weight: 600; }
+.run.on { display: block; }
+body.running .updated { display: none; }
+.runbar { height: 3px; width: 0; background: var(--accent); transition: width 0.6s; }
+@media (max-width: 720px) {
+	.head-inner { gap: 8px 16px; padding-block: 10px 8px; }
+	nav.tabs { order: 3; flex: 1 0 100%; }
+	header nav.tabs button { flex: 1 0 auto; padding-inline: 10px; }
+	.updated, .run { order: 4; flex: 1 0 100%; margin-left: 0; font-size: 11px; }
+}
+
+main { max-width: var(--maxw); margin: 0 auto; padding: 26px var(--pad) 110px; }
+section { min-width: 0; }
+h2 { margin: 0; font: var(--h2-font); color: var(--text); }
+.sub { color: var(--text-3); font-size: 12.5px; margin-top: 3px; }
+.empty { color: var(--text-3); padding: 24px 0; }
+.note { margin: 0 0 18px; color: var(--text-2); background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 14px; }
+.note b { color: var(--text); }
+#demo-note { background: var(--accent-soft); color: var(--text); }
+.loading { display: flex; align-items: center; gap: 12px; padding: 70px 0; color: var(--text-3); }
+.loading .logo { animation: pulse 1.1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+.errorbox { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--down); color: var(--text); background: color-mix(in srgb, var(--down) 10%, var(--bg)); }
+.errorbox button { margin-left: auto; }
+
+/* overview: headline, key numbers, cards */
+.hero { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 24px; }
+.hero .big { font: var(--hero-font); color: var(--hero-color); font-variant-numeric: tabular-nums; }
+.hero .text { color: var(--text-2); font-size: 16px; max-width: 46ch; }
+.hero .text b { color: var(--text); font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); margin-bottom: var(--gap-lg); }
+.tile { background: var(--surface); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px 18px 15px; min-width: 0; }
+.tile .l { font-size: 12.5px; color: var(--text-2); }
+.tile .w { font: var(--num-font); margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 12px; color: var(--text-3); }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: var(--gap); align-items: start; }
+.card { background: var(--surface); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: var(--card-pad); min-width: 0; }
+.card.wide { grid-column: 1 / -1; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 16px; }
+.head-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn-small { cursor: pointer; white-space: nowrap; font-size: 12px; padding: 5px 11px; border-radius: var(--radius-pill); background: var(--ctl-bg); border: var(--ctl-border); color: var(--text-2); }
+.btn-small:hover { color: var(--text); background: var(--hover); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--seg-bg); border: var(--ctl-border); }
+.seg-btn { cursor: pointer; white-space: nowrap; border: 0; background: none; padding: 4px 11px; border-radius: var(--radius-pill); font-size: 12px; color: var(--text-2); }
+.seg-btn:hover { color: var(--text); }
+.seg-btn[aria-pressed="true"] { background: var(--ctl-on-bg); color: var(--ctl-on-fg); }
+
+/* pictures: photo, cover or a coloured tile with the initials */
+.pic { width: var(--pic, 36px); height: var(--pic, 36px); flex: none; display: block; object-fit: cover; border-radius: var(--pic-radius); background: var(--surface-2); }
+.pic.round { border-radius: 50%; }
+/* --h (0–360) comes from the name, so every artist keeps its colour; songs take the colour of their artist */
+.ph { display: grid; place-items: center; font: 700 calc(var(--pic, 36px) * 0.36) / 1 var(--font); letter-spacing: 0.02em; user-select: none; background: linear-gradient(140deg, oklch(0.64 0.13 var(--h)), oklch(0.36 0.09 calc(var(--h) + 55))); color: rgba(255, 255, 255, 0.93); }
+
+/* bar rows */
+.rows { display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: minmax(0, 48%) 1fr; align-items: center; gap: 14px; padding: 6px 8px; border-radius: var(--radius-sm); --pic: 34px; }
+.row:hover { background: var(--hover); }
+.row.clickable { cursor: pointer; }
+.row .name { display: flex; align-items: center; gap: 11px; min-width: 0; color: var(--text); }
+.row .name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm { display: flex !important; flex-direction: column; min-width: 0; }
+.nm b, .nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm b { font-weight: 600; }
+.nm small { color: var(--text-3); font-size: 12px; }
+.track { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.track .bar { flex: none; min-width: 3px; height: var(--bar-h); background: var(--bar-bg); border-radius: var(--bar-radius); }
+.card.rise .track .bar { background: var(--bar-bg-2); }
+.track .value { font-size: 12.5px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* columns */
+.columns { display: flex; align-items: flex-end; gap: 6px; height: 190px; margin-top: 18px; border-bottom: 1px solid var(--line); }
+.col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+.col .s { width: min(100%, 28px); min-height: 2px; background: var(--col-bg); border-radius: var(--col-radius) var(--col-radius) 0 0; opacity: 0.88; }
+.col:hover .s, .col:focus .s { opacity: 1; }
+.col .v { font-size: 11px; color: var(--text-2); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.axes { display: flex; gap: 6px; padding-top: 7px; }
+.axes span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.axes.tight span { font-size: 10.5px; }
+
+/* heat map */
+.heat { display: grid; grid-template-columns: 38px repeat(24, minmax(0, 1fr)); gap: 3px; }
+.heat .wd { font-size: 11px; color: var(--text-3); align-self: center; }
+.heat .cell { aspect-ratio: 1; min-width: 0; background: var(--heat-empty); border-radius: var(--heat-radius); }
+.heat .cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+.heat .hour { font-size: 10px; color: var(--text-3); padding-top: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; font-size: 12.5px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+
+/* svg charts */
+svg.dia { width: 100%; height: auto; display: block; overflow: visible; }
+svg.dia text { fill: var(--text-3); font-size: 11px; font-family: var(--font-num); }
+svg.dia .gridline { stroke: var(--grid); stroke-width: 1; }
+svg.dia .crosshair { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* toolbars and inputs */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.search, .select { background: var(--input-bg); border: var(--input-border); border-radius: var(--radius-sm); padding: 8px 12px; color: var(--text); min-height: 36px; }
+.search::placeholder { color: var(--text-3); }
+.search:focus, .select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.search { flex: 0 1 280px; min-width: min(100%, 200px); }
+.select option { background: var(--surface-2); color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; padding: 6px 13px; min-height: 32px; border-radius: var(--radius-pill); background: var(--ctl-bg); border: var(--ctl-border); color: var(--text-2); font-size: 12.5px; }
+.chip:hover { color: var(--text); background: var(--hover); }
+.chip[aria-pressed="true"] { background: var(--ctl-on-bg); color: var(--ctl-on-fg); }
+.chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.check { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; color: var(--text-2); font-size: 13px; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.counter { margin-left: auto; color: var(--text-3); font-size: 12.5px; }
+.label { color: var(--text-3); font-size: 12px; }
+
+/* list panels (artists, songs) */
+.agrid, .table { background: var(--surface); border: var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 6px; }
+.acard { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(110px, 1fr) minmax(0, 1.1fr) minmax(170px, 1fr); align-items: center; gap: 16px; width: 100%; padding: 10px 12px; background: none; border: 0; border-radius: var(--radius-sm); text-align: left; cursor: pointer; color: inherit; }
+.acard:hover { background: var(--hover); }
+.acard .ahead { display: flex; align-items: center; gap: 13px; min-width: 0; --pic: 46px; }
+.acard .ahead > div:not(.ph) { min-width: 0; }
+.acard .n { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard .m { color: var(--text-3); font-size: 12px; margin-top: 1px; }
+.acard .z { font: var(--z-font); font-variant-numeric: tabular-nums; }
+.acard .z small { display: block; font: 400 11.5px var(--font); color: var(--text-3); margin-top: 1px; }
+.acard .since { color: var(--text-2); font-size: 12.5px; }
+.acard .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.delta { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.delta.up { color: var(--up); }
+.delta.down { color: var(--down); }
+.delta.neutral { color: var(--text-3); font-weight: 400; }
+
+.trow { display: grid; grid-template-columns: 42px minmax(0, 2.6fr) minmax(0, 1.3fr) 84px minmax(150px, 1.6fr) 100px; gap: 14px; align-items: center; padding: 8px 10px; border-radius: var(--radius-sm); --pic: 42px; }
+.trow.headrow { border-radius: 0; padding-block: 10px; color: var(--text-3); font-size: 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.trow.clickable { cursor: pointer; }
+.trow:not(.headrow):hover { background: var(--hover); }
+.trow .title { min-width: 0; display: flex; flex-direction: column; }
+.trow .title b, .trow .title span, .trow .album { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trow .title b { font-weight: 600; }
+.trow .title span { color: var(--text-3); font-size: 12.5px; }
+.trow .album, .trow .date { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.trow .streamcell { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.trow .streamcell .minibar { order: -1; margin-right: auto; flex: none; min-width: 3px; height: 6px; background: var(--bar-bg); border-radius: var(--bar-radius); }
+.trow .streamcell span, .trow .daily { font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trow .streamcell .perdayline { display: none; }
+.trow .daily { text-align: right; color: var(--text-2); }
+.trow .ext { color: var(--text-3); margin-left: 8px; }
+.trow .ext:hover { color: var(--accent); text-decoration: none; }
+.head-titles { display: flex; gap: 12px; }
+.trow.headrow > :nth-child(5) { justify-self: end; }
+.daily .sorthead { margin-left: auto; }
+.sorthead { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.sorthead:hover { color: var(--text); }
+.sorthead.active { color: var(--accent); }
+.sort-arrow { font-size: 9px; }
+
+@media (max-width: 760px) {
+	.acard { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+	.acard .since { display: none; }
+	.acard .foot { grid-column: 1 / -1; padding-left: 59px; }
+	.trow { grid-template-columns: 42px minmax(0, 1fr) 96px; gap: 10px; }
+	.trow .album, .trow .date, .trow .daily, .trow .hide-sm { display: none; }
+	.trow .streamcell { flex-wrap: wrap; row-gap: 0; }
+	.trow .streamcell .minibar { display: none; }
+	.trow .streamcell .perdayline { display: block; width: 100%; text-align: right; color: var(--text-3); font-size: 11px; }
+	.row { grid-template-columns: minmax(0, 52%) 1fr; }
+}
+
+/* details */
+dialog { background: var(--dlg-bg); color: var(--text); border: var(--dlg-border); border-radius: var(--radius-lg); box-shadow: var(--dlg-shadow); padding: 0; width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
+.dlg { padding: 24px 26px 30px; overflow: auto; max-height: calc(100vh - 36px); }
+.dlg-head { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; --pic: 104px; }
+.dlg-head > div { min-width: 0; }
+.dlg-head h3 { margin: 0 0 6px; font: var(--h3-font); overflow-wrap: anywhere; }
+.dlg-head .sub { display: block; margin-top: 2px; font-size: 13px; }
+.dlg-close { margin-left: auto; align-self: flex-start; }
+.dlg .mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 24px; }
+.dlg .mini > div { background: var(--mini-bg); border: var(--mini-border); border-radius: var(--radius-sm); padding: 12px 14px; }
+.dlg .mini .l { font-size: 12px; color: var(--text-3); }
+.dlg .mini .w { font: var(--mini-font); margin: 5px 0 2px; font-variant-numeric: tabular-nums; }
+.dlg .mini .d { font-size: 11.5px; color: var(--text-3); }
+.dlg h2 { margin: 24px 0 10px; }
+.dlg .link { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; }
+.dlg .link:hover { text-decoration: underline; }
+.song-rows { display: grid; gap: 2px; }
+.song-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 6px 8px; background: none; border: 0; border-radius: var(--radius-sm); text-align: left; cursor: pointer; color: inherit; --pic: 42px; }
+.song-row:hover { background: var(--hover); }
+.song-row .t { display: flex; flex-direction: column; min-width: 0; }
+.song-row .t b, .song-row .t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-row .t b { font-weight: 600; }
+.song-row .t span { color: var(--text-3); font-size: 12px; }
+.song-row .v { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+	.dlg { padding: 18px 16px 24px; }
+	.dlg-head { --pic: 72px; gap: 14px; flex-wrap: wrap; }
+	.dlg-head > div:not(.pic) { order: 3; flex: 1 0 100%; }
+	.dlg-head h3 { font-size: 28px; }
+	.dlg .mini { grid-template-columns: 1fr 1fr; }
+}
+
+/* tooltip */
+.tip { position: fixed; z-index: 100; display: none; pointer-events: none; max-width: 300px; padding: 8px 11px; font-size: 12.5px; background: var(--tip-bg); color: var(--tip-fg); border: var(--tip-border); border-radius: var(--radius-sm); box-shadow: var(--tip-shadow); }
+.tip .tk { color: var(--tip-muted); font-size: 11.5px; margin-bottom: 4px; }
+.tip .tr { display: flex; align-items: center; gap: 8px; }
+.tip .tr i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.tip .tr b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip .tr span { color: var(--tip-muted); }
+
+/* plain tables (the "Table" button) */
+.scroll { max-height: 340px; overflow: auto; }
+.tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tbl th { position: sticky; top: 0; text-align: left; font-weight: 600; color: var(--text-3); padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.tbl td { padding: 6px 12px; border-bottom: 1px solid var(--line-soft); }
+.tbl tbody tr:hover { background: var(--hover); }
+.tbl th:not(:first-child), .tbl td:not(:first-child) { text-align: right; }
+
+/* comparison */
+.picker { display: grid; gap: 8px; width: 100%; }
+.picker-field { position: relative; max-width: 380px; }
+.picker-field .search { width: 100%; max-width: none; }
+.suggestions { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; padding: 4px; background: var(--dlg-bg); border: var(--tip-border); border-radius: var(--radius-sm); box-shadow: var(--tip-shadow); }
+.sugg { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+.sugg:hover { background: var(--hover); }
+.sugg b { font-weight: 600; }
+.sugg span { color: var(--text-3); font-size: 12px; margin-left: 6px; }
+.sugg:disabled { opacity: 0.4; cursor: not-allowed; }
+
+@media (min-width: 900px) { :root { --pad: 32px; } }
+@media (max-width: 720px) { .hero .big { font-size: 60px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- details of the look ---------- */
+nav.tabs { background: var(--surface); padding: 4px; border-radius: 999px; }
+nav.tabs button { border: 0; background: none; color: var(--text-2); padding: 7px 16px; border-radius: 999px; font-weight: 600; font-size: 13.5px; }
+nav.tabs button:hover { color: var(--text); }
+nav.tabs button[aria-selected="true"] { background: #2a2f3a; color: var(--text); }
+@media (max-width: 720px) { nav.tabs { gap: 0; } header nav.tabs button { padding: 7px 8px; font-size: 13px; } }
+.hero .big { letter-spacing: -0.04em; }
+.hero .text { font-size: 17px; }
+.tile:first-child { background: linear-gradient(150deg, rgba(91, 228, 155, 0.16), rgba(91, 228, 155, 0.03) 70%), var(--surface); }
+.tile:first-child .w { color: var(--accent); }
+.tile .w { letter-spacing: -0.02em; }
+h2 { letter-spacing: -0.01em; }
+.dlg-head h3 { letter-spacing: -0.02em; }
+.dlg-head .pic { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.trow.headrow, .acard { font-size: 14px; }
+#demo-note { border: 1px solid rgba(91, 228, 155, 0.25); }
+</style>
+<script>window.DEMO_DATA = {"demo":true,"updated":"2026-12-18T20:00:00Z","days":["2026-11-13","2026-11-20","2026-11-27","2026-12-04","2026-12-11","2026-12-18"],"artists":[{"id":"demo-queen","name":"Queen","image":null,"history":[{"day":"2026-11-13","listeners":44340774,"streams":2249263965,"daily":2068800},{"day":"2026-11-20","listeners":44443954,"streams":2254497950,"daily":2068800},{"day":"2026-11-27","listeners":44547615,"streams":2259756350,"daily":2068800},{"day":"2026-12-04","listeners":44651761,"streams":2265039337,"daily":2068800},{"day":"2026-12-11","listeners":44756395,"streams":2270347083,"daily":2068800},{"day":"2026-12-18","listeners":44861521,"streams":2275679764,"daily":2068800}]},{"id":"demo-ledzeppelin","name":"Led Zeppelin","image":null,"history":[{"day":"2026-11-13","listeners":11444932,"streams":215006908,"daily":198549},{"day":"2026-11-20","listeners":11480651,"streams":215677929,"daily":198549},{"day":"2026-11-27","listeners":11516593,"streams":216353152,"daily":198549},{"day":"2026-12-04","listeners":11552762,"streams":217032616,"daily":198549},{"day":"2026-12-11","listeners":11589158,"streams":217716362,"daily":198549},{"day":"2026-12-18","listeners":11625784,"streams":218404429,"daily":198549}]},{"id":"demo-pinkfloyd","name":"Pink Floyd","image":null,"history":[{"day":"2026-11-13","listeners":28094364,"streams":670451166,"daily":625974},{"day":"2026-11-20","listeners":28243013,"streams":673998564,"daily":625974},{"day":"2026-11-27","listeners":28393243,"streams":677583701,"daily":625974},{"day":"2026-12-04","listeners":28545080,"streams":681207181,"daily":625974},{"day":"2026-12-11","listeners":28698550,"streams":684869624,"daily":625974},{"day":"2026-12-18","listeners":28853679,"streams":688571662,"daily":625974}]},{"id":"demo-therollingstones","name":"The Rolling Stones","image":null,"history":[{"day":"2026-11-13","listeners":51424065,"streams":1058251207,"daily":980848},{"day":"2026-11-20","listeners":51621973,"streams":1062323928,"daily":980848},{"day":"2026-11-27","listeners":51821409,"streams":1066428118,"daily":980848},{"day":"2026-12-04","listeners":52022393,"streams":1070564144,"daily":980848},{"day":"2026-12-11","listeners":52224942,"streams":1074732377,"daily":980848},{"day":"2026-12-18","listeners":52429074,"streams":1078933194,"daily":980848}]},{"id":"demo-acdc","name":"AC/DC","image":null,"history":[{"day":"2026-11-13","listeners":42976440,"streams":2207113847,"daily":2036525},{"day":"2026-11-20","listeners":43103675,"streams":2213648171,"daily":2036525},{"day":"2026-11-27","listeners":43231666,"streams":2220221301,"daily":2036525},{"day":"2026-12-04","listeners":43360419,"streams":2226833583,"daily":2036525},{"day":"2026-12-11","listeners":43489941,"streams":2233485368,"daily":2036525},{"day":"2026-12-18","listeners":43620239,"streams":2240177011,"daily":2036525}]},{"id":"demo-nirvana","name":"Nirvana","image":null,"history":[{"day":"2026-11-13","listeners":50256342,"streams":1934130495,"daily":1806792},{"day":"2026-11-20","listeners":50527557,"streams":1944568283,"daily":1806792},{"day":"2026-11-27","listeners":50801715,"streams":1955119340,"daily":1806792},{"day":"2026-12-04","listeners":51078864,"streams":1965785520,"daily":1806792},{"day":"2026-12-11","listeners":51359054,"streams":1976568717,"daily":1806792},{"day":"2026-12-18","listeners":51642335,"streams":1987470868,"daily":1806792}]},{"id":"demo-metallica","name":"Metallica","image":null,"history":[{"day":"2026-11-13","listeners":9482166,"streams":290014952,"daily":266482},{"day":"2026-11-20","listeners":9502365,"streams":290632733,"daily":266482},{"day":"2026-11-27","listeners":9522649,"streams":291253151,"daily":266482},{"day":"2026-12-04","listeners":9543021,"streams":291876224,"daily":266482},{"day":"2026-12-11","listeners":9563480,"streams":292501968,"daily":266482},{"day":"2026-12-18","listeners":9584027,"streams":293130401,"daily":266482}]},{"id":"demo-gunsnroses","name":"Guns N' Roses","image":null,"history":[{"day":"2026-11-13","listeners":59408663,"streams":1632349185,"daily":1507962},{"day":"2026-11-20","listeners":59598436,"streams":1637563488,"daily":1507962},{"day":"2026-11-27","listeners":59789424,"streams":1642811211,"daily":1507962},{"day":"2026-12-04","listeners":59981641,"streams":1648092676,"daily":1507962},{"day":"2026-12-11","listeners":60175097,"streams":1653408208,"daily":1507962},{"day":"2026-12-18","listeners":60369806,"streams":1658758140,"daily":1507962}]},{"id":"demo-foofighters","name":"Foo Fighters","image":null,"history":[{"day":"2026-11-13","listeners":19017291,"streams":486531371,"daily":451469},{"day":"2026-11-20","listeners":19094843,"streams":488515411,"daily":451469},{"day":"2026-11-27","listeners":19173029,"streams":490515699,"daily":451469},{"day":"2026-12-04","listeners":19251858,"streams":492532436,"daily":451469},{"day":"2026-12-11","listeners":19331338,"streams":494565824,"daily":451469},{"day":"2026-12-18","listeners":19411477,"streams":496616071,"daily":451469}]},{"id":"demo-redhotchilipeppers","name":"Red Hot Chili Peppers","image":null,"history":[{"day":"2026-11-13","listeners":22152743,"streams":786066304,"daily":734961},{"day":"2026-11-20","listeners":22276136,"streams":790444775,"daily":734961},{"day":"2026-11-27","listeners":22400912,"streams":794872295,"daily":734961},{"day":"2026-12-04","listeners":22527093,"streams":799349695,"daily":734961},{"day":"2026-12-11","listeners":22654703,"streams":803877822,"daily":734961},{"day":"2026-12-18","listeners":22783768,"streams":808457542,"daily":734961}]},{"id":"demo-u2","name":"U2","image":null,"history":[{"day":"2026-11-13","listeners":26572982,"streams":1369579073,"daily":1280845},{"day":"2026-11-20","listeners":26722250,"streams":1377272400,"daily":1280845},{"day":"2026-11-27","listeners":26873205,"streams":1385052646,"daily":1280845},{"day":"2026-12-04","listeners":27025874,"streams":1392921294,"daily":1280845},{"day":"2026-12-11","listeners":27180289,"streams":1400879858,"daily":1280845},{"day":"2026-12-18","listeners":27336478,"streams":1408929888,"daily":1280845}]},{"id":"demo-thebeatles","name":"The Beatles","image":null,"history":[{"day":"2026-11-13","listeners":24470513,"streams":1165941455,"daily":1090184},{"day":"2026-11-20","listeners":24607014,"streams":1172445302,"daily":1090184},{"day":"2026-11-27","listeners":24745046,"streams":1179022115,"daily":1090184},{"day":"2026-12-04","listeners":24884636,"streams":1185673130,"daily":1090184},{"day":"2026-12-11","listeners":25025810,"streams":1192399608,"daily":1090184},{"day":"2026-12-18","listeners":25168595,"streams":1199202843,"daily":1090184}]},{"id":"demo-aerosmith","name":"Aerosmith","image":null,"history":[{"day":"2026-11-13","listeners":51243072,"streams":3222888312,"daily":2971945},{"day":"2026-11-20","listeners":51388480,"streams":3232033592,"daily":2971945},{"day":"2026-11-27","listeners":51534715,"streams":3241230921,"daily":2971945},{"day":"2026-12-04","listeners":51681785,"streams":3250480744,"daily":2971945},{"day":"2026-12-11","listeners":51829696,"streams":3259783514,"daily":2971945},{"day":"2026-12-18","listeners":51978457,"streams":3269139684,"daily":2971945}]},{"id":"demo-bonjovi","name":"Bon Jovi","image":null,"history":[{"day":"2026-11-13","listeners":19455004,"streams":1045765072,"daily":964961},{"day":"2026-11-20","listeners":19512697,"streams":1048866273,"daily":964961},{"day":"2026-11-27","listeners":19570734,"streams":1051985921,"daily":964961},{"day":"2026-12-04","listeners":19629117,"streams":1055124182,"daily":964961},{"day":"2026-12-11","listeners":19687849,"streams":1058281224,"daily":964961},{"day":"2026-12-18","listeners":19746934,"streams":1061457214,"daily":964961}]},{"id":"demo-deeppurple","name":"Deep Purple","image":null,"history":[{"day":"2026-11-13","listeners":58055129,"streams":null,"daily":null},{"day":"2026-11-20","listeners":58373189,"streams":null,"daily":null},{"day":"2026-11-27","listeners":58694754,"streams":null,"daily":null},{"day":"2026-12-04","listeners":59019881,"streams":null,"daily":null},{"day":"2026-12-11","listeners":59348630,"streams":null,"daily":null},{"day":"2026-12-18","listeners":59681062,"streams":null,"daily":null}]},{"id":"demo-blacksabbath","name":"Black Sabbath","image":null,"history":[{"day":"2026-11-13","listeners":25440643,"streams":1773598748,"daily":1652766},{"day":"2026-11-20","listeners":25565638,"streams":1782312799,"daily":1652766},{"day":"2026-11-27","listeners":25691867,"streams":1791112900,"daily":1652766},{"day":"2026-12-04","listeners":25819349,"streams":1800000333,"daily":1652766},{"day":"2026-12-11","listeners":25948103,"streams":1808976403,"daily":1652766},{"day":"2026-12-18","listeners":26078147,"streams":1818042445,"daily":1652766}]},{"id":"demo-radiohead","name":"Radiohead","image":null,"history":[{"day":"2026-11-13","listeners":29237153,"streams":1996212173,"daily":1838846},{"day":"2026-11-20","listeners":29314015,"streams":2001460061,"daily":1838846},{"day":"2026-11-27","listeners":29391282,"streams":2006735615,"daily":1838846},{"day":"2026-12-04","listeners":29468958,"streams":2012039053,"daily":1838846},{"day":"2026-12-11","listeners":29547046,"streams":2017370598,"daily":1838846},{"day":"2026-12-18","listeners":29625548,"streams":2022730473,"daily":1838846}]},{"id":"demo-greenday","name":"Green Day","image":null,"history":[{"day":"2026-11-13","listeners":25456982,"streams":700641760,"daily":652309},{"day":"2026-11-20","listeners":25577451,"streams":703957378,"daily":652309},{"day":"2026-11-27","listeners":25699066,"streams":707304527,"daily":652309},{"day":"2026-12-04","listeners":25821842,"streams":710683657,"daily":652309},{"day":"2026-12-11","listeners":25945798,"streams":714095230,"daily":652309},{"day":"2026-12-18","listeners":26070949,"streams":717539714,"daily":652309}]},{"id":"demo-linkinpark","name":"Linkin Park","image":null,"history":[{"day":"2026-11-13","listeners":17407546,"streams":891227822,"daily":827792},{"day":"2026-11-20","listeners":17481818,"streams":895030366,"daily":827792},{"day":"2026-11-27","listeners":17556726,"streams":898865498,"daily":827792},{"day":"2026-12-04","listeners":17632279,"streams":902733638,"daily":827792},{"day":"2026-12-11","listeners":17708484,"streams":906635213,"daily":827792},{"day":"2026-12-18","listeners":17785352,"streams":910570660,"daily":827792}]},{"id":"demo-oasis","name":"Oasis","image":null,"history":[{"day":"2026-11-13","listeners":26990998,"streams":751187735,"daily":701843},{"day":"2026-11-20","listeners":27137503,"streams":755265125,"daily":701843},{"day":"2026-11-27","listeners":27285608,"streams":759387020,"daily":701843},{"day":"2026-12-04","listeners":27435337,"streams":763554152,"daily":701843},{"day":"2026-12-11","listeners":27586719,"streams":767767271,"daily":701843},{"day":"2026-12-18","listeners":27739781,"streams":772027142,"daily":701843}]},{"id":"demo-fleetwoodmac","name":"Fleetwood Mac","image":null,"history":[{"day":"2026-11-13","listeners":15326067,"streams":462234644,"daily":431483},{"day":"2026-11-20","listeners":15406547,"streams":464661939,"daily":431483},{"day":"2026-11-27","listeners":15487877,"streams":467114861,"daily":431483},{"day":"2026-12-04","listeners":15570071,"streams":469593817,"daily":431483},{"day":"2026-12-11","listeners":15653141,"streams":472099226,"daily":431483},{"day":"2026-12-18","listeners":15737103,"streams":474631512,"daily":431483}]},{"id":"demo-eagles","name":"Eagles","image":null,"history":[{"day":"2026-11-13","listeners":16377451,"streams":null,"daily":null},{"day":"2026-11-20","listeners":16421002,"streams":null,"daily":null},{"day":"2026-11-27","listeners":16464785,"streams":null,"daily":null},{"day":"2026-12-04","listeners":16508803,"streams":null,"daily":null},{"day":"2026-12-11","listeners":16553057,"streams":null,"daily":null},{"day":"2026-12-18","listeners":16597548,"streams":null,"daily":null}]},{"id":"demo-thedoors","name":"The Doors","image":null,"history":[{"day":"2026-11-13","listeners":36888190,"streams":861836587,"daily":803645},{"day":"2026-11-20","listeners":37074170,"streams":866181723,"daily":803645},{"day":"2026-11-27","listeners":37262034,"streams":870570896,"daily":803645},{"day":"2026-12-04","listeners":37451812,"streams":875004777,"daily":803645},{"day":"2026-12-11","listeners":37643534,"streams":879484053,"daily":803645},{"day":"2026-12-18","listeners":37837228,"streams":884009426,"daily":803645}]},{"id":"demo-systemofadown","name":"System Of A Down","image":null,"history":[{"day":"2026-11-13","listeners":41469331,"streams":2763819533,"daily":2537695},{"day":"2026-11-20","listeners":41551630,"streams":2769304554,"daily":2537695},{"day":"2026-11-27","listeners":41634257,"streams":2774811388,"daily":2537695},{"day":"2026-12-04","listeners":41717213,"streams":2780340167,"daily":2537695},{"day":"2026-12-11","listeners":41800500,"streams":2785891022,"daily":2537695},{"day":"2026-12-18","listeners":41884120,"streams":2791464086,"daily":2537695}]},{"id":"demo-sleeptoken","name":"Sleep Token","image":null,"history":[{"day":"2026-11-13","listeners":1270512,"streams":42641741,"daily":378980},{"day":"2026-11-20","listeners":1321381,"streams":44349015,"daily":378980},{"day":"2026-11-27","listeners":1397686,"streams":46910038,"daily":378980},{"day":"2026-12-04","listeners":2160928,"streams":72526434,"daily":378980},{"day":"2026-12-11","listeners":4197309,"streams":140872734,"daily":378980},{"day":"2026-12-18","listeners":7763058,"streams":260548660,"daily":378980}]},{"id":"demo-turnstile","name":"Turnstile","image":null,"history":[{"day":"2026-11-13","listeners":2461115,"streams":60558763,"daily":424858},{"day":"2026-11-20","listeners":2546556,"streams":62661130,"daily":424858},{"day":"2026-11-27","listeners":2673924,"streams":65795172,"daily":424858},{"day":"2026-12-04","listeners":3905283,"streams":96094293,"daily":424858},{"day":"2026-12-11","listeners":6955153,"streams":171140073,"daily":424858},{"day":"2026-12-18","listeners":11870562,"streams":292089753,"daily":424858}]},{"id":"demo-badomens","name":"Bad Omens","image":null,"history":[{"day":"2026-11-13","listeners":1550781,"streams":61344068,"daily":459027},{"day":"2026-11-20","listeners":1606863,"streams":63562514,"daily":459027},{"day":"2026-11-27","listeners":1690609,"streams":66875238,"daily":459027},{"day":"2026-12-04","listeners":2507766,"streams":99199426,"daily":459027},{"day":"2026-12-11","listeners":4573106,"streams":180897848,"daily":459027},{"day":"2026-12-18","listeners":7977897,"streams":315580789,"daily":459027}]},{"id":"demo-mneskin","name":"Måneskin","image":null,"history":[{"day":"2026-11-13","listeners":1653296,"streams":57959798,"daily":452761},{"day":"2026-11-20","listeners":1714684,"streams":60111900,"daily":452761},{"day":"2026-11-27","listeners":1806458,"streams":63329206,"daily":452761},{"day":"2026-12-04","listeners":2707496,"streams":94917008,"daily":452761},{"day":"2026-12-11","listeners":5015830,"streams":175840576,"daily":452761},{"day":"2026-12-18","listeners":8879029,"streams":311273196,"daily":452761}]}],"songs":[{"id":"demo-song-1","name":"Bohemian Rhapsody","album":null,"cover":null,"duration":218000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"}],"added":"2019-12-13T21:21:00Z","history":[{"day":"2026-11-13","streams":493972936,"daily":472629,"source":null},{"day":"2026-11-20","streams":497277244,"daily":487821,"source":null},{"day":"2026-11-27","streams":500581552,"daily":483000,"source":null},{"day":"2026-12-04","streams":503885860,"daily":486271,"source":null},{"day":"2026-12-11","streams":507190168,"daily":464410,"source":null},{"day":"2026-12-18","streams":510494476,"daily":469360,"source":null}]},{"id":"demo-song-2","name":"Don't Stop Me Now","album":null,"cover":null,"duration":235000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"}],"added":"2026-12-08T22:39:00Z","history":[{"day":"2026-11-13","streams":221223189,"daily":160805,"source":null},{"day":"2026-11-20","streams":222317366,"daily":161970,"source":null},{"day":"2026-11-27","streams":223411543,"daily":156277,"source":null},{"day":"2026-12-04","streams":224505720,"daily":162062,"source":null},{"day":"2026-12-11","streams":225599897,"daily":160841,"source":null},{"day":"2026-12-18","streams":226694074,"daily":150400,"source":null}]},{"id":"demo-song-3","name":"We Will Rock You","album":null,"cover":null,"duration":202000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"}],"added":"2019-11-24T18:59:00Z","history":[{"day":"2026-11-13","streams":138451603,"daily":111611,"source":null},{"day":"2026-11-20","streams":139256519,"daily":119190,"source":null},{"day":"2026-11-27","streams":140061435,"daily":115814,"source":null},{"day":"2026-12-04","streams":140866351,"daily":118412,"source":null},{"day":"2026-12-11","streams":141671267,"daily":111325,"source":null},{"day":"2026-12-18","streams":142476183,"daily":116789,"source":null}]},{"id":"demo-song-4","name":"Another One Bites the Dust","album":null,"cover":null,"duration":374000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"}],"added":"2024-06-17T20:38:00Z","history":[{"day":"2026-11-13","streams":79028281,"daily":65596,"source":null},{"day":"2026-11-20","streams":79501838,"daily":65140,"source":null},{"day":"2026-11-27","streams":79975395,"daily":66220,"source":null},{"day":"2026-12-04","streams":80448952,"daily":66486,"source":null},{"day":"2026-12-11","streams":80922509,"daily":67187,"source":null},{"day":"2026-12-18","streams":81396066,"daily":69301,"source":null}]},{"id":"demo-song-5","name":"Under Pressure","album":null,"cover":null,"duration":167000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"},{"id":"demo-bowie","name":"David Bowie"}],"added":"2024-01-09T18:33:00Z","history":[{"day":"2026-11-13","streams":71968283,"daily":48578,"source":null},{"day":"2026-11-20","streams":72313698,"daily":50025,"source":null},{"day":"2026-11-27","streams":72659113,"daily":50691,"source":null},{"day":"2026-12-04","streams":73004528,"daily":50082,"source":null},{"day":"2026-12-11","streams":73349943,"daily":48407,"source":null},{"day":"2026-12-18","streams":73695358,"daily":48511,"source":null}]},{"id":"demo-song-6","name":"Stairway to Heaven","album":null,"cover":null,"duration":201000,"explicit":false,"artists":[{"id":"demo-ledzeppelin","name":"Led Zeppelin"}],"added":"2026-04-07T00:45:00Z","history":[{"day":"2026-11-13","streams":55527048,"daily":39597,"source":null},{"day":"2026-11-20","streams":55800615,"daily":40324,"source":null},{"day":"2026-11-27","streams":56074182,"daily":39989,"source":null},{"day":"2026-12-04","streams":56347749,"daily":39521,"source":null},{"day":"2026-12-11","streams":56621316,"daily":38234,"source":null},{"day":"2026-12-18","streams":56894883,"daily":38915,"source":null}]},{"id":"demo-song-7","name":"Whole Lotta Love","album":null,"cover":null,"duration":154000,"explicit":false,"artists":[{"id":"demo-ledzeppelin","name":"Led Zeppelin"}],"added":"2020-05-11T08:02:00Z","history":[{"day":"2026-11-13","streams":6844447,"daily":4962,"source":null},{"day":"2026-11-20","streams":6880105,"daily":5281,"source":null},{"day":"2026-11-27","streams":6915763,"daily":5123,"source":null},{"day":"2026-12-04","streams":6951421,"daily":5203,"source":null},{"day":"2026-12-11","streams":6987079,"daily":5139,"source":null},{"day":"2026-12-18","streams":7022737,"daily":5069,"source":null}]},{"id":"demo-song-8","name":"Black Dog","album":null,"cover":null,"duration":295000,"explicit":false,"artists":[{"id":"demo-ledzeppelin","name":"Led Zeppelin"}],"added":"2023-11-02T23:40:00Z","history":[{"day":"2026-11-13","streams":6271623,"daily":6723,"source":null},{"day":"2026-11-20","streams":6319608,"daily":6834,"source":null},{"day":"2026-11-27","streams":6367593,"daily":6596,"source":null},{"day":"2026-12-04","streams":6415578,"daily":6678,"source":null},{"day":"2026-12-11","streams":6463563,"daily":6865,"source":null},{"day":"2026-12-18","streams":6511548,"daily":6606,"source":null}]},{"id":"demo-song-9","name":"Kashmir","album":null,"cover":null,"duration":342000,"explicit":false,"artists":[{"id":"demo-ledzeppelin","name":"Led Zeppelin"}],"added":"2019-11-14T08:18:00Z","history":[{"day":"2026-11-13","streams":14597702,"daily":12078,"source":null},{"day":"2026-11-20","streams":14679518,"daily":11680,"source":null},{"day":"2026-11-27","streams":14761334,"daily":11403,"source":null},{"day":"2026-12-04","streams":14843150,"daily":11721,"source":null},{"day":"2026-12-11","streams":14924966,"daily":11856,"source":null},{"day":"2026-12-18","streams":15006782,"daily":11382,"source":null}]},{"id":"demo-song-10","name":"Comfortably Numb","album":null,"cover":null,"duration":331000,"explicit":false,"artists":[{"id":"demo-pinkfloyd","name":"Pink Floyd"}],"added":"2020-10-10T20:37:00Z","history":[{"day":"2026-11-13","streams":182029742,"daily":143063,"source":null},{"day":"2026-11-20","streams":183028201,"daily":140597,"source":null},{"day":"2026-11-27","streams":184026660,"daily":147837,"source":null},{"day":"2026-12-04","streams":185025119,"daily":139433,"source":null},{"day":"2026-12-11","streams":186023578,"daily":137609,"source":null},{"day":"2026-12-18","streams":187022037,"daily":144294,"source":null}]},{"id":"demo-song-11","name":"Wish You Were Here","album":null,"cover":null,"duration":259000,"explicit":false,"artists":[{"id":"demo-pinkfloyd","name":"Pink Floyd"}],"added":"2026-12-02T19:19:00Z","history":[{"day":"2026-11-13","streams":26623098,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":26795886,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":26968674,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":27141462,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":27314250,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":27487038,"daily":null,"source":"spotify"}]},{"id":"demo-song-12","name":"Another Brick in the Wall, Pt. 2","album":null,"cover":null,"duration":206000,"explicit":false,"artists":[{"id":"demo-pinkfloyd","name":"Pink Floyd"}],"added":"2021-04-21T21:43:00Z","history":[{"day":"2026-11-13","streams":41950026,"daily":44848,"source":null},{"day":"2026-11-20","streams":42272950,"daily":46044,"source":null},{"day":"2026-11-27","streams":42595874,"daily":44425,"source":null},{"day":"2026-12-04","streams":42918798,"daily":45037,"source":null},{"day":"2026-12-11","streams":43241722,"daily":46839,"source":null},{"day":"2026-12-18","streams":43564646,"daily":45312,"source":null}]},{"id":"demo-song-13","name":"Time","album":null,"cover":null,"duration":349000,"explicit":false,"artists":[{"id":"demo-pinkfloyd","name":"Pink Floyd"}],"added":"2025-07-17T17:48:00Z","history":[{"day":"2026-11-13","streams":15070673,"daily":13222,"source":null},{"day":"2026-11-20","streams":15164095,"daily":13658,"source":null},{"day":"2026-11-27","streams":15257517,"daily":13200,"source":null},{"day":"2026-12-04","streams":15350939,"daily":13106,"source":null},{"day":"2026-12-11","streams":15444361,"daily":13015,"source":null},{"day":"2026-12-18","streams":15537783,"daily":13731,"source":null}]},{"id":"demo-song-14","name":"Money","album":null,"cover":null,"duration":257000,"explicit":false,"artists":[{"id":"demo-pinkfloyd","name":"Pink Floyd"}],"added":"2022-08-24T21:26:00Z","history":[{"day":"2026-11-13","streams":18034029,"daily":12697,"source":null},{"day":"2026-11-20","streams":18121424,"daily":12733,"source":null},{"day":"2026-11-27","streams":18208819,"daily":12028,"source":null},{"day":"2026-12-04","streams":18296214,"daily":12714,"source":null},{"day":"2026-12-11","streams":18383609,"daily":12566,"source":null},{"day":"2026-12-18","streams":18471004,"daily":12650,"source":null}]},{"id":"demo-song-15","name":"(I Can't Get No) Satisfaction","album":null,"cover":null,"duration":352000,"explicit":false,"artists":[{"id":"demo-therollingstones","name":"The Rolling Stones"}],"added":"2021-10-15T08:48:00Z","history":[{"day":"2026-11-13","streams":335103491,"daily":250105,"source":null},{"day":"2026-11-20","streams":336862185,"daily":257402,"source":null},{"day":"2026-11-27","streams":338620879,"daily":247241,"source":null},{"day":"2026-12-04","streams":340379573,"daily":247187,"source":null},{"day":"2026-12-11","streams":342138267,"daily":242190,"source":null},{"day":"2026-12-18","streams":343896961,"daily":254483,"source":null}]},{"id":"demo-song-16","name":"Paint It Black","album":null,"cover":null,"duration":273000,"explicit":false,"artists":[{"id":"demo-therollingstones","name":"The Rolling Stones"}],"added":"2026-12-25T18:12:00Z","history":[{"day":"2026-11-13","streams":36060334,"daily":35998,"source":null},{"day":"2026-11-20","streams":36314868,"daily":37500,"source":null},{"day":"2026-11-27","streams":36569402,"daily":36472,"source":null},{"day":"2026-12-04","streams":36823936,"daily":35891,"source":null},{"day":"2026-12-11","streams":37078470,"daily":35128,"source":null},{"day":"2026-12-18","streams":37333004,"daily":36617,"source":null}]},{"id":"demo-song-17","name":"Sympathy for the Devil","album":null,"cover":null,"duration":292000,"explicit":false,"artists":[{"id":"demo-therollingstones","name":"The Rolling Stones"}],"added":"2025-04-07T18:30:00Z","history":[{"day":"2026-11-13","streams":42026108,"daily":33311,"source":null},{"day":"2026-11-20","streams":42262477,"daily":33780,"source":null},{"day":"2026-11-27","streams":42498846,"daily":34714,"source":null},{"day":"2026-12-04","streams":42735215,"daily":34088,"source":null},{"day":"2026-12-11","streams":42971584,"daily":33278,"source":null},{"day":"2026-12-18","streams":43207953,"daily":33452,"source":null}]},{"id":"demo-song-18","name":"Gimme Shelter","album":null,"cover":null,"duration":379000,"explicit":false,"artists":[{"id":"demo-therollingstones","name":"The Rolling Stones"}],"added":"2024-06-04T01:29:00Z","history":[{"day":"2026-11-13","streams":51022737,"daily":43489,"source":null},{"day":"2026-11-20","streams":51329610,"daily":43151,"source":null},{"day":"2026-11-27","streams":51636483,"daily":42096,"source":null},{"day":"2026-12-04","streams":51943356,"daily":43999,"source":null},{"day":"2026-12-11","streams":52250229,"daily":44393,"source":null},{"day":"2026-12-18","streams":52557102,"daily":42260,"source":null}]},{"id":"demo-song-19","name":"Back In Black","album":null,"cover":null,"duration":176000,"explicit":false,"artists":[{"id":"demo-acdc","name":"AC/DC"}],"added":"2023-03-11T08:46:00Z","history":[{"day":"2026-11-13","streams":649944909,"daily":577389,"source":null},{"day":"2026-11-20","streams":653910934,"daily":566455,"source":null},{"day":"2026-11-27","streams":657876959,"daily":586841,"source":null},{"day":"2026-12-04","streams":661842984,"daily":578755,"source":null},{"day":"2026-12-11","streams":665809009,"daily":584779,"source":null},{"day":"2026-12-18","streams":669775034,"daily":561776,"source":null}]},{"id":"demo-song-20","name":"Highway to Hell","album":null,"cover":null,"duration":242000,"explicit":false,"artists":[{"id":"demo-acdc","name":"AC/DC"}],"added":"2023-10-08T08:37:00Z","history":[{"day":"2026-11-13","streams":182735408,"daily":220928,"source":null},{"day":"2026-11-20","streams":184264243,"daily":220414,"source":null},{"day":"2026-11-27","streams":185793078,"daily":214848,"source":null},{"day":"2026-12-04","streams":187321913,"daily":223802,"source":null},{"day":"2026-12-11","streams":188850748,"daily":226550,"source":null},{"day":"2026-12-18","streams":190379583,"daily":220354,"source":null}]},{"id":"demo-song-21","name":"Thunderstruck","album":null,"cover":null,"duration":170000,"explicit":false,"artists":[{"id":"demo-acdc","name":"AC/DC"}],"added":"2023-10-10T23:14:00Z","history":[{"day":"2026-11-13","streams":194425873,"daily":140745,"source":null},{"day":"2026-11-20","streams":195439802,"daily":146455,"source":null},{"day":"2026-11-27","streams":196453731,"daily":142623,"source":null},{"day":"2026-12-04","streams":197467660,"daily":140927,"source":null},{"day":"2026-12-11","streams":198481589,"daily":142721,"source":null},{"day":"2026-12-18","streams":199495518,"daily":143862,"source":null}]},{"id":"demo-song-22","name":"You Shook Me All Night Long","album":null,"cover":null,"duration":308000,"explicit":false,"artists":[{"id":"demo-acdc","name":"AC/DC"}],"added":"2025-06-17T19:32:00Z","history":[{"day":"2026-11-13","streams":43350526,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":43697537,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":44044548,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":44391559,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":44738570,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":45085581,"daily":null,"source":"spotify"}]},{"id":"demo-song-23","name":"Smells Like Teen Spirit","album":null,"cover":null,"duration":213000,"explicit":false,"artists":[{"id":"demo-nirvana","name":"Nirvana"}],"added":"2026-10-18T22:43:00Z","history":[{"day":"2026-11-13","streams":null,"daily":null,"source":null},{"day":"2026-11-20","streams":null,"daily":null,"source":null},{"day":"2026-11-27","streams":null,"daily":null,"source":null},{"day":"2026-12-04","streams":null,"daily":null,"source":null},{"day":"2026-12-11","streams":null,"daily":null,"source":null},{"day":"2026-12-18","streams":null,"daily":null,"source":null}]},{"id":"demo-song-24","name":"Come As You Are","album":null,"cover":null,"duration":247000,"explicit":false,"artists":[{"id":"demo-nirvana","name":"Nirvana"}],"added":"2019-04-19T01:11:00Z","history":[{"day":"2026-11-13","streams":75010368,"daily":54764,"source":null},{"day":"2026-11-20","streams":75386597,"daily":53875,"source":null},{"day":"2026-11-27","streams":75762826,"daily":53289,"source":null},{"day":"2026-12-04","streams":76139055,"daily":51620,"source":null},{"day":"2026-12-11","streams":76515284,"daily":53703,"source":null},{"day":"2026-12-18","streams":76891513,"daily":55892,"source":null}]},{"id":"demo-song-25","name":"Lithium","album":null,"cover":null,"duration":196000,"explicit":false,"artists":[{"id":"demo-nirvana","name":"Nirvana"}],"added":"2025-04-04T08:07:00Z","history":[{"day":"2026-11-13","streams":134647512,"daily":90326,"source":null},{"day":"2026-11-20","streams":135291974,"daily":92765,"source":null},{"day":"2026-11-27","streams":135936436,"daily":90442,"source":null},{"day":"2026-12-04","streams":136580898,"daily":93002,"source":null},{"day":"2026-12-11","streams":137225360,"daily":93779,"source":null},{"day":"2026-12-18","streams":137869822,"daily":93065,"source":null}]},{"id":"demo-song-26","name":"Heart-Shaped Box","album":null,"cover":null,"duration":160000,"explicit":false,"artists":[{"id":"demo-nirvana","name":"Nirvana"}],"added":"2024-09-15T19:12:00Z","history":[{"day":"2026-11-13","streams":60258522,"daily":45476,"source":null},{"day":"2026-11-20","streams":60571996,"daily":43509,"source":null},{"day":"2026-11-27","streams":60885470,"daily":46040,"source":null},{"day":"2026-12-04","streams":61198944,"daily":45168,"source":null},{"day":"2026-12-11","streams":61512418,"daily":43501,"source":null},{"day":"2026-12-18","streams":61825892,"daily":44813,"source":null}]},{"id":"demo-song-27","name":"Enter Sandman","album":null,"cover":null,"duration":203000,"explicit":false,"artists":[{"id":"demo-metallica","name":"Metallica"}],"added":"2026-10-27T19:23:00Z","history":[{"day":"2026-11-13","streams":80108021,"daily":54566,"source":null},{"day":"2026-11-20","streams":80490851,"daily":56085,"source":null},{"day":"2026-11-27","streams":80873681,"daily":52713,"source":null},{"day":"2026-12-04","streams":81256511,"daily":55716,"source":null},{"day":"2026-12-11","streams":81639341,"daily":53376,"source":null},{"day":"2026-12-18","streams":82022171,"daily":55542,"source":null}]},{"id":"demo-song-28","name":"Nothing Else Matters","album":null,"cover":null,"duration":191000,"explicit":false,"artists":[{"id":"demo-metallica","name":"Metallica"}],"added":"2023-10-15T23:22:00Z","history":[{"day":"2026-11-13","streams":20817322,"daily":19423,"source":null},{"day":"2026-11-20","streams":20954956,"daily":19291,"source":null},{"day":"2026-11-27","streams":21092590,"daily":19961,"source":null},{"day":"2026-12-04","streams":21230224,"daily":19414,"source":null},{"day":"2026-12-11","streams":21367858,"daily":19898,"source":null},{"day":"2026-12-18","streams":21505492,"daily":19378,"source":null}]},{"id":"demo-song-29","name":"One","album":null,"cover":null,"duration":303000,"explicit":false,"artists":[{"id":"demo-metallica","name":"Metallica"}],"added":"2022-11-16T08:44:00Z","history":[{"day":"2026-11-13","streams":20386621,"daily":14363,"source":null},{"day":"2026-11-20","streams":20488359,"daily":14483,"source":null},{"day":"2026-11-27","streams":20590097,"daily":14095,"source":null},{"day":"2026-12-04","streams":20691835,"daily":14081,"source":null},{"day":"2026-12-11","streams":20793573,"daily":14398,"source":null},{"day":"2026-12-18","streams":20895311,"daily":14888,"source":null}]},{"id":"demo-song-30","name":"Master of Puppets","album":null,"cover":null,"duration":299000,"explicit":false,"artists":[{"id":"demo-metallica","name":"Metallica"}],"added":"2020-08-22T21:22:00Z","history":[{"day":"2026-11-13","streams":19493873,"daily":15650,"source":null},{"day":"2026-11-20","streams":19606622,"daily":16347,"source":null},{"day":"2026-11-27","streams":19719371,"daily":16174,"source":null},{"day":"2026-12-04","streams":19832120,"daily":16275,"source":null},{"day":"2026-12-11","streams":19944869,"daily":15939,"source":null},{"day":"2026-12-18","streams":20057618,"daily":15954,"source":null}]},{"id":"demo-song-31","name":"Sweet Child O' Mine","album":null,"cover":null,"duration":309000,"explicit":false,"artists":[{"id":"demo-gunsnroses","name":"Guns N' Roses"}],"added":"2024-11-23T13:33:00Z","history":[{"day":"2026-11-13","streams":526361676,"daily":364917,"source":null},{"day":"2026-11-20","streams":528894843,"daily":371361,"source":null},{"day":"2026-11-27","streams":531428010,"daily":359521,"source":null},{"day":"2026-12-04","streams":533961177,"daily":364436,"source":null},{"day":"2026-12-11","streams":536494344,"daily":369969,"source":null},{"day":"2026-12-18","streams":539027511,"daily":356718,"source":null}]},{"id":"demo-song-32","name":"Paradise City","album":null,"cover":null,"duration":152000,"explicit":false,"artists":[{"id":"demo-gunsnroses","name":"Guns N' Roses"}],"added":"2023-10-02T23:58:00Z","history":[{"day":"2026-11-13","streams":156789680,"daily":186902,"source":null},{"day":"2026-11-20","streams":158068965,"daily":188884,"source":null},{"day":"2026-11-27","streams":159348250,"daily":180580,"source":null},{"day":"2026-12-04","streams":160627535,"daily":184210,"source":null},{"day":"2026-12-11","streams":161906820,"daily":176058,"source":null},{"day":"2026-12-18","streams":163186105,"daily":183183,"source":null}]},{"id":"demo-song-33","name":"Welcome To The Jungle","album":null,"cover":null,"duration":277000,"explicit":false,"artists":[{"id":"demo-gunsnroses","name":"Guns N' Roses"}],"added":"2020-09-13T13:46:00Z","history":[{"day":"2026-11-13","streams":70688913,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":71205037,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":71721161,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":72237285,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":72753409,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":73269533,"daily":null,"source":"spotify"}]},{"id":"demo-song-34","name":"November Rain","album":null,"cover":null,"duration":241000,"explicit":false,"artists":[{"id":"demo-gunsnroses","name":"Guns N' Roses"}],"added":"2020-10-01T01:02:00Z","history":[{"day":"2026-11-13","streams":32521069,"daily":25534,"source":null},{"day":"2026-11-20","streams":32705407,"daily":25645,"source":null},{"day":"2026-11-27","streams":32889745,"daily":26172,"source":null},{"day":"2026-12-04","streams":33074083,"daily":26654,"source":null},{"day":"2026-12-11","streams":33258421,"daily":25545,"source":null},{"day":"2026-12-18","streams":33442759,"daily":25356,"source":null}]},{"id":"demo-song-35","name":"Everlong","album":null,"cover":null,"duration":161000,"explicit":false,"artists":[{"id":"demo-foofighters","name":"Foo Fighters"}],"added":"2020-06-07T12:15:00Z","history":[{"day":"2026-11-13","streams":112113991,"daily":111509,"source":null},{"day":"2026-11-20","streams":112906377,"daily":109805,"source":null},{"day":"2026-11-27","streams":113698763,"daily":114235,"source":null},{"day":"2026-12-04","streams":114491149,"daily":116163,"source":null},{"day":"2026-12-11","streams":115283535,"daily":113027,"source":null},{"day":"2026-12-18","streams":116075921,"daily":117392,"source":null}]},{"id":"demo-song-36","name":"The Pretender","album":null,"cover":null,"duration":262000,"explicit":false,"artists":[{"id":"demo-foofighters","name":"Foo Fighters"}],"added":"2022-04-16T19:44:00Z","history":[{"day":"2026-11-13","streams":31604726,"daily":37747,"source":null},{"day":"2026-11-20","streams":31873834,"daily":38245,"source":null},{"day":"2026-11-27","streams":32142942,"daily":38450,"source":null},{"day":"2026-12-04","streams":32412050,"daily":38549,"source":null},{"day":"2026-12-11","streams":32681158,"daily":37747,"source":null},{"day":"2026-12-18","streams":32950266,"daily":38814,"source":null}]},{"id":"demo-song-37","name":"Best of You","album":null,"cover":null,"duration":323000,"explicit":false,"artists":[{"id":"demo-foofighters","name":"Foo Fighters"}],"added":"2025-08-13T19:49:00Z","history":[{"day":"2026-11-13","streams":44956176,"daily":43343,"source":null},{"day":"2026-11-20","streams":45264876,"daily":43076,"source":null},{"day":"2026-11-27","streams":45573576,"daily":43418,"source":null},{"day":"2026-12-04","streams":45882276,"daily":42346,"source":null},{"day":"2026-12-11","streams":46190976,"daily":42631,"source":null},{"day":"2026-12-18","streams":46499676,"daily":45565,"source":null}]},{"id":"demo-song-38","name":"Learn to Fly","album":null,"cover":null,"duration":379000,"explicit":false,"artists":[{"id":"demo-foofighters","name":"Foo Fighters"}],"added":"2020-07-18T17:06:00Z","history":[{"day":"2026-11-13","streams":34295193,"daily":29546,"source":null},{"day":"2026-11-20","streams":34498613,"daily":29077,"source":null},{"day":"2026-11-27","streams":34702033,"daily":29013,"source":null},{"day":"2026-12-04","streams":34905453,"daily":28831,"source":null},{"day":"2026-12-11","streams":35108873,"daily":28422,"source":null},{"day":"2026-12-18","streams":35312293,"daily":28781,"source":null}]},{"id":"demo-song-39","name":"Californication","album":null,"cover":null,"duration":262000,"explicit":false,"artists":[{"id":"demo-redhotchilipeppers","name":"Red Hot Chili Peppers"}],"added":"2025-03-03T13:42:00Z","history":[{"day":"2026-11-13","streams":213121424,"daily":245241,"source":null},{"day":"2026-11-20","streams":214860308,"daily":240949,"source":null},{"day":"2026-11-27","streams":216599192,"daily":242309,"source":null},{"day":"2026-12-04","streams":218338076,"daily":242310,"source":null},{"day":"2026-12-11","streams":220076960,"daily":248627,"source":null},{"day":"2026-12-18","streams":221815844,"daily":257938,"source":null}]},{"id":"demo-song-40","name":"Under the Bridge","album":null,"cover":null,"duration":238000,"explicit":false,"artists":[{"id":"demo-redhotchilipeppers","name":"Red Hot Chili Peppers"}],"added":"2019-02-09T21:13:00Z","history":[{"day":"2026-11-13","streams":28077455,"daily":27085,"source":null},{"day":"2026-11-20","streams":28260211,"daily":26082,"source":null},{"day":"2026-11-27","streams":28442967,"daily":26076,"source":null},{"day":"2026-12-04","streams":28625723,"daily":25931,"source":null},{"day":"2026-12-11","streams":28808479,"daily":26712,"source":null},{"day":"2026-12-18","streams":28991235,"daily":25803,"source":null}]},{"id":"demo-song-41","name":"Can't Stop","album":null,"cover":null,"duration":217000,"explicit":false,"artists":[{"id":"demo-redhotchilipeppers","name":"Red Hot Chili Peppers"}],"added":"2020-02-09T23:03:00Z","history":[{"day":"2026-11-13","streams":70019395,"daily":65509,"source":null},{"day":"2026-11-20","streams":70481724,"daily":66687,"source":null},{"day":"2026-11-27","streams":70944053,"daily":66118,"source":null},{"day":"2026-12-04","streams":71406382,"daily":64325,"source":null},{"day":"2026-12-11","streams":71868711,"daily":63774,"source":null},{"day":"2026-12-18","streams":72331040,"daily":65436,"source":null}]},{"id":"demo-song-42","name":"Scar Tissue","album":null,"cover":null,"duration":177000,"explicit":false,"artists":[{"id":"demo-redhotchilipeppers","name":"Red Hot Chili Peppers"}],"added":"2026-01-02T20:59:00Z","history":[{"day":"2026-11-13","streams":45056623,"daily":47656,"source":null},{"day":"2026-11-20","streams":45387506,"daily":48233,"source":null},{"day":"2026-11-27","streams":45718389,"daily":45877,"source":null},{"day":"2026-12-04","streams":46049272,"daily":48343,"source":null},{"day":"2026-12-11","streams":46380155,"daily":47799,"source":null},{"day":"2026-12-18","streams":46711038,"daily":47651,"source":null}]},{"id":"demo-song-43","name":"With or Without You","album":null,"cover":null,"duration":301000,"explicit":false,"artists":[{"id":"demo-u2","name":"U2"}],"added":"2022-10-22T17:11:00Z","history":[{"day":"2026-11-13","streams":317959349,"daily":275773,"source":null},{"day":"2026-11-20","streams":319952872,"daily":276906,"source":null},{"day":"2026-11-27","streams":321946395,"daily":290032,"source":null},{"day":"2026-12-04","streams":323939918,"daily":287274,"source":null},{"day":"2026-12-11","streams":325933441,"daily":294704,"source":null},{"day":"2026-12-18","streams":327926964,"daily":290186,"source":null}]},{"id":"demo-song-44","name":"One","album":null,"cover":null,"duration":175000,"explicit":false,"artists":[{"id":"demo-u2","name":"U2"}],"added":"2021-07-08T22:49:00Z","history":[{"day":"2026-11-13","streams":125570087,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":126498385,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":127426683,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":128354981,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":129283279,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":130211577,"daily":null,"source":"spotify"}]},{"id":"demo-song-45","name":"Beautiful Day","album":null,"cover":null,"duration":271000,"explicit":false,"artists":[{"id":"demo-u2","name":"U2"}],"added":"2024-10-22T12:15:00Z","history":[{"day":"2026-11-13","streams":127866859,"daily":90810,"source":null},{"day":"2026-11-20","streams":128484504,"daily":85188,"source":null},{"day":"2026-11-27","streams":129102149,"daily":87228,"source":null},{"day":"2026-12-04","streams":129719794,"daily":86026,"source":null},{"day":"2026-12-11","streams":130337439,"daily":84721,"source":null},{"day":"2026-12-18","streams":130955084,"daily":90876,"source":null}]},{"id":"demo-song-46","name":"Sunday Bloody Sunday","album":null,"cover":null,"duration":194000,"explicit":false,"artists":[{"id":"demo-u2","name":"U2"}],"added":"2019-11-18T13:30:00Z","history":[{"day":"2026-11-13","streams":null,"daily":null,"source":null},{"day":"2026-11-20","streams":null,"daily":null,"source":null},{"day":"2026-11-27","streams":null,"daily":null,"source":null},{"day":"2026-12-04","streams":null,"daily":null,"source":null},{"day":"2026-12-11","streams":null,"daily":null,"source":null},{"day":"2026-12-18","streams":null,"daily":null,"source":null}]},{"id":"demo-song-47","name":"Hey Jude","album":null,"cover":null,"duration":221000,"explicit":false,"artists":[{"id":"demo-thebeatles","name":"The Beatles"}],"added":"2025-03-13T12:34:00Z","history":[{"day":"2026-11-13","streams":260802010,"daily":305290,"source":null},{"day":"2026-11-20","streams":263021325,"daily":305469,"source":null},{"day":"2026-11-27","streams":265240640,"daily":308050,"source":null},{"day":"2026-12-04","streams":267459955,"daily":311931,"source":null},{"day":"2026-12-11","streams":269679270,"daily":307968,"source":null},{"day":"2026-12-18","streams":271898585,"daily":305108,"source":null}]},{"id":"demo-song-48","name":"Let It Be","album":null,"cover":null,"duration":255000,"explicit":false,"artists":[{"id":"demo-thebeatles","name":"The Beatles"}],"added":"2023-08-07T18:27:00Z","history":[{"day":"2026-11-13","streams":36899675,"daily":31068,"source":null},{"day":"2026-11-20","streams":37121757,"daily":32528,"source":null},{"day":"2026-11-27","streams":37343839,"daily":31073,"source":null},{"day":"2026-12-04","streams":37565921,"daily":31771,"source":null},{"day":"2026-12-11","streams":37788003,"daily":31324,"source":null},{"day":"2026-12-18","streams":38010085,"daily":30538,"source":null}]},{"id":"demo-song-49","name":"Come Together","album":null,"cover":null,"duration":228000,"explicit":false,"artists":[{"id":"demo-thebeatles","name":"The Beatles"}],"added":"2021-03-07T22:00:00Z","history":[{"day":"2026-11-13","streams":96953500,"daily":108993,"source":null},{"day":"2026-11-20","streams":97693183,"daily":103088,"source":null},{"day":"2026-11-27","streams":98432866,"daily":108783,"source":null},{"day":"2026-12-04","streams":99172549,"daily":107584,"source":null},{"day":"2026-12-11","streams":99912232,"daily":104387,"source":null},{"day":"2026-12-18","streams":100651915,"daily":104913,"source":null}]},{"id":"demo-song-50","name":"Here Comes The Sun","album":null,"cover":null,"duration":360000,"explicit":false,"artists":[{"id":"demo-thebeatles","name":"The Beatles"}],"added":"2026-08-19T12:16:00Z","history":[{"day":"2026-11-13","streams":90491107,"daily":73966,"source":null},{"day":"2026-11-20","streams":91010164,"daily":73270,"source":null},{"day":"2026-11-27","streams":91529221,"daily":76809,"source":null},{"day":"2026-12-04","streams":92048278,"daily":73712,"source":null},{"day":"2026-12-11","streams":92567335,"daily":72873,"source":null},{"day":"2026-12-18","streams":93086392,"daily":73167,"source":null}]},{"id":"demo-song-51","name":"Dream On","album":null,"cover":null,"duration":285000,"explicit":false,"artists":[{"id":"demo-aerosmith","name":"Aerosmith"}],"added":"2020-03-24T20:43:00Z","history":[{"day":"2026-11-13","streams":1082028817,"daily":967334,"source":null},{"day":"2026-11-20","streams":1088699124,"daily":928164,"source":null},{"day":"2026-11-27","streams":1095369431,"daily":928087,"source":null},{"day":"2026-12-04","streams":1102039738,"daily":956783,"source":null},{"day":"2026-12-11","streams":1108710045,"daily":966690,"source":null},{"day":"2026-12-18","streams":1115380352,"daily":939021,"source":null}]},{"id":"demo-song-52","name":"I Don't Want to Miss a Thing","album":null,"cover":null,"duration":197000,"explicit":false,"artists":[{"id":"demo-aerosmith","name":"Aerosmith"}],"added":"2026-01-17T19:02:00Z","history":[{"day":"2026-11-13","streams":275335693,"daily":246805,"source":null},{"day":"2026-11-20","streams":277065505,"daily":249247,"source":null},{"day":"2026-11-27","streams":278795317,"daily":256991,"source":null},{"day":"2026-12-04","streams":280525129,"daily":237804,"source":null},{"day":"2026-12-11","streams":282254941,"daily":254590,"source":null},{"day":"2026-12-18","streams":283984753,"daily":249391,"source":null}]},{"id":"demo-song-53","name":"Walk This Way","album":null,"cover":null,"duration":171000,"explicit":false,"artists":[{"id":"demo-aerosmith","name":"Aerosmith"}],"added":"2022-09-13T22:46:00Z","history":[{"day":"2026-11-13","streams":169305316,"daily":159011,"source":null},{"day":"2026-11-20","streams":170450803,"daily":157503,"source":null},{"day":"2026-11-27","streams":171596290,"daily":162888,"source":null},{"day":"2026-12-04","streams":172741777,"daily":163775,"source":null},{"day":"2026-12-11","streams":173887264,"daily":158722,"source":null},{"day":"2026-12-18","streams":175032751,"daily":160789,"source":null}]},{"id":"demo-song-54","name":"Livin' on a Prayer","album":null,"cover":null,"duration":218000,"explicit":false,"artists":[{"id":"demo-bonjovi","name":"Bon Jovi"}],"added":"2021-09-22T18:58:00Z","history":[{"day":"2026-11-13","streams":327205083,"daily":258015,"source":null},{"day":"2026-11-20","streams":328973829,"daily":254558,"source":null},{"day":"2026-11-27","streams":330742575,"daily":259188,"source":null},{"day":"2026-12-04","streams":332511321,"daily":247954,"source":null},{"day":"2026-12-11","streams":334280067,"daily":255901,"source":null},{"day":"2026-12-18","streams":336048813,"daily":249002,"source":null}]},{"id":"demo-song-55","name":"It's My Life","album":null,"cover":null,"duration":361000,"explicit":false,"artists":[{"id":"demo-bonjovi","name":"Bon Jovi"}],"added":"2019-03-06T13:17:00Z","history":[{"day":"2026-11-13","streams":57919201,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":58334476,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":58749751,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":59165026,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":59580301,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":59995576,"daily":null,"source":"spotify"}]},{"id":"demo-song-56","name":"Always","album":null,"cover":null,"duration":175000,"explicit":false,"artists":[{"id":"demo-bonjovi","name":"Bon Jovi"}],"added":"2019-03-09T13:22:00Z","history":[{"day":"2026-11-13","streams":41186660,"daily":29059,"source":null},{"day":"2026-11-20","streams":41390815,"daily":28029,"source":null},{"day":"2026-11-27","streams":41594970,"daily":28199,"source":null},{"day":"2026-12-04","streams":41799125,"daily":29541,"source":null},{"day":"2026-12-11","streams":42003280,"daily":29609,"source":null},{"day":"2026-12-18","streams":42207435,"daily":29653,"source":null}]},{"id":"demo-song-57","name":"Smoke on the Water","album":null,"cover":null,"duration":243000,"explicit":false,"artists":[{"id":"demo-deeppurple","name":"Deep Purple"}],"added":"2025-09-03T08:21:00Z","history":[{"day":"2026-11-13","streams":566484298,"daily":517529,"source":null},{"day":"2026-11-20","streams":570062327,"daily":522754,"source":null},{"day":"2026-11-27","streams":573640356,"daily":506168,"source":null},{"day":"2026-12-04","streams":577218385,"daily":505089,"source":null},{"day":"2026-12-11","streams":580796414,"daily":509967,"source":null},{"day":"2026-12-18","streams":584374443,"daily":516617,"source":null}]},{"id":"demo-song-58","name":"Highway Star","album":null,"cover":null,"duration":300000,"explicit":false,"artists":[{"id":"demo-deeppurple","name":"Deep Purple"}],"added":"2026-08-20T19:44:00Z","history":[{"day":"2026-11-13","streams":187295975,"daily":127409,"source":null},{"day":"2026-11-20","streams":188214746,"daily":136479,"source":null},{"day":"2026-11-27","streams":189133517,"daily":129429,"source":null},{"day":"2026-12-04","streams":190052288,"daily":129792,"source":null},{"day":"2026-12-11","streams":190971059,"daily":126413,"source":null},{"day":"2026-12-18","streams":191889830,"daily":131306,"source":null}]},{"id":"demo-song-59","name":"Paranoid","album":null,"cover":null,"duration":278000,"explicit":false,"artists":[{"id":"demo-blacksabbath","name":"Black Sabbath"}],"added":"2025-07-16T19:04:00Z","history":[{"day":"2026-11-13","streams":392489560,"daily":437478,"source":null},{"day":"2026-11-20","streams":395551178,"daily":431905,"source":null},{"day":"2026-11-27","streams":398612796,"daily":454531,"source":null},{"day":"2026-12-04","streams":401674414,"daily":438952,"source":null},{"day":"2026-12-11","streams":404736032,"daily":444307,"source":null},{"day":"2026-12-18","streams":407797650,"daily":421302,"source":null}]},{"id":"demo-song-60","name":"Iron Man","album":null,"cover":null,"duration":162000,"explicit":false,"artists":[{"id":"demo-blacksabbath","name":"Black Sabbath"}],"added":"2026-04-04T20:20:00Z","history":[{"day":"2026-11-13","streams":92327675,"daily":81285,"source":null},{"day":"2026-11-20","streams":92876867,"daily":79985,"source":null},{"day":"2026-11-27","streams":93426059,"daily":78394,"source":null},{"day":"2026-12-04","streams":93975251,"daily":78349,"source":null},{"day":"2026-12-11","streams":94524443,"daily":80992,"source":null},{"day":"2026-12-18","streams":95073635,"daily":75837,"source":null}]},{"id":"demo-song-61","name":"War Pigs","album":null,"cover":null,"duration":270000,"explicit":false,"artists":[{"id":"demo-blacksabbath","name":"Black Sabbath"}],"added":"2019-10-27T18:48:00Z","history":[{"day":"2026-11-13","streams":164879437,"daily":154787,"source":null},{"day":"2026-11-20","streams":165974993,"daily":153780,"source":null},{"day":"2026-11-27","streams":167070549,"daily":162324,"source":null},{"day":"2026-12-04","streams":168166105,"daily":156446,"source":null},{"day":"2026-12-11","streams":169261661,"daily":153701,"source":null},{"day":"2026-12-18","streams":170357217,"daily":159372,"source":null}]},{"id":"demo-song-62","name":"Creep","album":null,"cover":null,"duration":183000,"explicit":false,"artists":[{"id":"demo-radiohead","name":"Radiohead"}],"added":"2025-06-16T18:48:00Z","history":[{"day":"2026-11-13","streams":512739506,"daily":491214,"source":null},{"day":"2026-11-20","streams":516095026,"daily":488272,"source":null},{"day":"2026-11-27","streams":519450546,"daily":468126,"source":null},{"day":"2026-12-04","streams":522806066,"daily":468350,"source":null},{"day":"2026-12-11","streams":526161586,"daily":476478,"source":null},{"day":"2026-12-18","streams":529517106,"daily":471207,"source":null}]},{"id":"demo-song-63","name":"Karma Police","album":null,"cover":null,"duration":177000,"explicit":false,"artists":[{"id":"demo-radiohead","name":"Radiohead"}],"added":"2021-07-09T01:57:00Z","history":[{"day":"2026-11-13","streams":160266728,"daily":140416,"source":null},{"day":"2026-11-20","streams":161234891,"daily":142608,"source":null},{"day":"2026-11-27","streams":162203054,"daily":134612,"source":null},{"day":"2026-12-04","streams":163171217,"daily":138675,"source":null},{"day":"2026-12-11","streams":164139380,"daily":136317,"source":null},{"day":"2026-12-18","streams":165107543,"daily":134154,"source":null}]},{"id":"demo-song-64","name":"No Surprises","album":null,"cover":null,"duration":343000,"explicit":false,"artists":[{"id":"demo-radiohead","name":"Radiohead"}],"added":"2019-02-11T20:14:00Z","history":[{"day":"2026-11-13","streams":121233376,"daily":95489,"source":null},{"day":"2026-11-20","streams":121880141,"daily":89114,"source":null},{"day":"2026-11-27","streams":122526906,"daily":93241,"source":null},{"day":"2026-12-04","streams":123173671,"daily":94160,"source":null},{"day":"2026-12-11","streams":123820436,"daily":93529,"source":null},{"day":"2026-12-18","streams":124467201,"daily":89584,"source":null}]},{"id":"demo-song-65","name":"Paranoid Android","album":null,"cover":null,"duration":320000,"explicit":false,"artists":[{"id":"demo-radiohead","name":"Radiohead"}],"added":"2026-03-07T18:41:00Z","history":[{"day":"2026-11-13","streams":59399527,"daily":60835,"source":null},{"day":"2026-11-20","streams":59840534,"daily":62596,"source":null},{"day":"2026-11-27","streams":60281541,"daily":65451,"source":null},{"day":"2026-12-04","streams":60722548,"daily":61456,"source":null},{"day":"2026-12-11","streams":61163555,"daily":65397,"source":null},{"day":"2026-12-18","streams":61604562,"daily":65360,"source":null}]},{"id":"demo-song-66","name":"Basket Case","album":null,"cover":null,"duration":185000,"explicit":false,"artists":[{"id":"demo-greenday","name":"Green Day"}],"added":"2024-02-23T21:33:00Z","history":[{"day":"2026-11-13","streams":242257217,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":243560232,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":244863247,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":246166262,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":247469277,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":248772292,"daily":null,"source":"spotify"}]},{"id":"demo-song-67","name":"Boulevard of Broken Dreams","album":null,"cover":null,"duration":211000,"explicit":false,"artists":[{"id":"demo-greenday","name":"Green Day"}],"added":"2021-02-17T23:41:00Z","history":[{"day":"2026-11-13","streams":40287971,"daily":33943,"source":null},{"day":"2026-11-20","streams":40529772,"daily":34151,"source":null},{"day":"2026-11-27","streams":40771573,"daily":35020,"source":null},{"day":"2026-12-04","streams":41013374,"daily":34154,"source":null},{"day":"2026-12-11","streams":41255175,"daily":33394,"source":null},{"day":"2026-12-18","streams":41496976,"daily":34893,"source":null}]},{"id":"demo-song-68","name":"American Idiot","album":null,"cover":null,"duration":251000,"explicit":false,"artists":[{"id":"demo-greenday","name":"Green Day"}],"added":"2026-01-16T13:22:00Z","history":[{"day":"2026-11-13","streams":18085955,"daily":15468,"source":null},{"day":"2026-11-20","streams":18191207,"daily":15082,"source":null},{"day":"2026-11-27","streams":18296459,"daily":15242,"source":null},{"day":"2026-12-04","streams":18401711,"daily":14882,"source":null},{"day":"2026-12-11","streams":18506963,"daily":15456,"source":null},{"day":"2026-12-18","streams":18612215,"daily":14910,"source":null}]},{"id":"demo-song-69","name":"Good Riddance (Time of Your Life)","album":null,"cover":null,"duration":262000,"explicit":false,"artists":[{"id":"demo-greenday","name":"Green Day"}],"added":"2019-12-24T22:42:00Z","history":[{"day":"2026-11-13","streams":null,"daily":null,"source":null},{"day":"2026-11-20","streams":null,"daily":null,"source":null},{"day":"2026-11-27","streams":null,"daily":null,"source":null},{"day":"2026-12-04","streams":null,"daily":null,"source":null},{"day":"2026-12-11","streams":null,"daily":null,"source":null},{"day":"2026-12-18","streams":null,"daily":null,"source":null}]},{"id":"demo-song-70","name":"In the End","album":null,"cover":null,"duration":217000,"explicit":false,"artists":[{"id":"demo-linkinpark","name":"Linkin Park"}],"added":"2025-04-09T19:17:00Z","history":[{"day":"2026-11-13","streams":260509562,"daily":327861,"source":null},{"day":"2026-11-20","streams":262725272,"daily":326199,"source":null},{"day":"2026-11-27","streams":264940982,"daily":316760,"source":null},{"day":"2026-12-04","streams":267156692,"daily":312158,"source":null},{"day":"2026-12-11","streams":269372402,"daily":323052,"source":null},{"day":"2026-12-18","streams":271588112,"daily":314658,"source":null}]},{"id":"demo-song-71","name":"Numb","album":null,"cover":null,"duration":296000,"explicit":false,"artists":[{"id":"demo-linkinpark","name":"Linkin Park"}],"added":"2023-02-26T23:09:00Z","history":[{"day":"2026-11-13","streams":49977091,"daily":54348,"source":null},{"day":"2026-11-20","streams":50348896,"daily":53157,"source":null},{"day":"2026-11-27","streams":50720701,"daily":52486,"source":null},{"day":"2026-12-04","streams":51092506,"daily":52324,"source":null},{"day":"2026-12-11","streams":51464311,"daily":51591,"source":null},{"day":"2026-12-18","streams":51836116,"daily":53851,"source":null}]},{"id":"demo-song-72","name":"Crawling","album":null,"cover":null,"duration":236000,"explicit":false,"artists":[{"id":"demo-linkinpark","name":"Linkin Park"}],"added":"2021-08-25T12:06:00Z","history":[{"day":"2026-11-13","streams":50400047,"daily":51439,"source":null},{"day":"2026-11-20","streams":50752280,"daily":52241,"source":null},{"day":"2026-11-27","streams":51104513,"daily":52178,"source":null},{"day":"2026-12-04","streams":51456746,"daily":52237,"source":null},{"day":"2026-12-11","streams":51808979,"daily":50439,"source":null},{"day":"2026-12-18","streams":52161212,"daily":50997,"source":null}]},{"id":"demo-song-73","name":"Wonderwall","album":null,"cover":null,"duration":172000,"explicit":false,"artists":[{"id":"demo-oasis","name":"Oasis"}],"added":"2019-09-20T21:44:00Z","history":[{"day":"2026-11-13","streams":169605430,"daily":190263,"source":null},{"day":"2026-11-20","streams":170985585,"daily":199156,"source":null},{"day":"2026-11-27","streams":172365740,"daily":193087,"source":null},{"day":"2026-12-04","streams":173745895,"daily":190154,"source":null},{"day":"2026-12-11","streams":175126050,"daily":197656,"source":null},{"day":"2026-12-18","streams":176506205,"daily":193138,"source":null}]},{"id":"demo-song-74","name":"Don't Look Back in Anger","album":null,"cover":null,"duration":373000,"explicit":false,"artists":[{"id":"demo-oasis","name":"Oasis"}],"added":"2020-02-27T22:28:00Z","history":[{"day":"2026-11-13","streams":63395019,"daily":51231,"source":null},{"day":"2026-11-20","streams":63742352,"daily":49071,"source":null},{"day":"2026-11-27","streams":64089685,"daily":50831,"source":null},{"day":"2026-12-04","streams":64437018,"daily":50788,"source":null},{"day":"2026-12-11","streams":64784351,"daily":48098,"source":null},{"day":"2026-12-18","streams":65131684,"daily":48396,"source":null}]},{"id":"demo-song-75","name":"Champagne Supernova","album":null,"cover":null,"duration":369000,"explicit":false,"artists":[{"id":"demo-oasis","name":"Oasis"}],"added":"2026-04-03T18:22:00Z","history":[{"day":"2026-11-13","streams":70473406,"daily":51038,"source":null},{"day":"2026-11-20","streams":70840710,"daily":51542,"source":null},{"day":"2026-11-27","streams":71208014,"daily":50704,"source":null},{"day":"2026-12-04","streams":71575318,"daily":51597,"source":null},{"day":"2026-12-11","streams":71942622,"daily":52818,"source":null},{"day":"2026-12-18","streams":72309926,"daily":54261,"source":null}]},{"id":"demo-song-76","name":"Dreams","album":null,"cover":null,"duration":162000,"explicit":false,"artists":[{"id":"demo-fleetwoodmac","name":"Fleetwood Mac"}],"added":"2025-11-04T23:12:00Z","history":[{"day":"2026-11-13","streams":122115934,"daily":138849,"source":null},{"day":"2026-11-20","streams":123123087,"daily":148085,"source":null},{"day":"2026-11-27","streams":124130240,"daily":144064,"source":null},{"day":"2026-12-04","streams":125137393,"daily":141780,"source":null},{"day":"2026-12-11","streams":126144546,"daily":147714,"source":null},{"day":"2026-12-18","streams":127151699,"daily":143101,"source":null}]},{"id":"demo-song-77","name":"Go Your Own Way","album":null,"cover":null,"duration":168000,"explicit":false,"artists":[{"id":"demo-fleetwoodmac","name":"Fleetwood Mac"}],"added":"2022-10-25T01:01:00Z","history":[{"day":"2026-11-13","streams":50567553,"daily":null,"source":"spotify"},{"day":"2026-11-20","streams":50963256,"daily":null,"source":"spotify"},{"day":"2026-11-27","streams":51358959,"daily":null,"source":"spotify"},{"day":"2026-12-04","streams":51754662,"daily":null,"source":"spotify"},{"day":"2026-12-11","streams":52150365,"daily":null,"source":"spotify"},{"day":"2026-12-18","streams":52546068,"daily":null,"source":"spotify"}]},{"id":"demo-song-78","name":"The Chain","album":null,"cover":null,"duration":212000,"explicit":false,"artists":[{"id":"demo-fleetwoodmac","name":"Fleetwood Mac"}],"added":"2024-08-17T00:52:00Z","history":[{"day":"2026-11-13","streams":28493715,"daily":20679,"source":null},{"day":"2026-11-20","streams":28636536,"daily":20878,"source":null},{"day":"2026-11-27","streams":28779357,"daily":19947,"source":null},{"day":"2026-12-04","streams":28922178,"daily":21163,"source":null},{"day":"2026-12-11","streams":29064999,"daily":19711,"source":null},{"day":"2026-12-18","streams":29207820,"daily":20447,"source":null}]},{"id":"demo-song-79","name":"Hotel California","album":null,"cover":null,"duration":214000,"explicit":false,"artists":[{"id":"demo-eagles","name":"Eagles"}],"added":"2026-08-19T19:46:00Z","history":[{"day":"2026-11-13","streams":198139742,"daily":166461,"source":null},{"day":"2026-11-20","streams":199332556,"daily":174380,"source":null},{"day":"2026-11-27","streams":200525370,"daily":176010,"source":null},{"day":"2026-12-04","streams":201718184,"daily":177059,"source":null},{"day":"2026-12-11","streams":202910998,"daily":172609,"source":null},{"day":"2026-12-18","streams":204103812,"daily":167876,"source":null}]},{"id":"demo-song-80","name":"Take It Easy","album":null,"cover":null,"duration":176000,"explicit":false,"artists":[{"id":"demo-eagles","name":"Eagles"}],"added":"2024-07-14T19:09:00Z","history":[{"day":"2026-11-13","streams":58076327,"daily":43675,"source":null},{"day":"2026-11-20","streams":58388541,"daily":46088,"source":null},{"day":"2026-11-27","streams":58700755,"daily":45566,"source":null},{"day":"2026-12-04","streams":59012969,"daily":44388,"source":null},{"day":"2026-12-11","streams":59325183,"daily":43887,"source":null},{"day":"2026-12-18","streams":59637397,"daily":46064,"source":null}]},{"id":"demo-song-81","name":"Light My Fire","album":null,"cover":null,"duration":237000,"explicit":false,"artists":[{"id":"demo-thedoors","name":"The Doors"}],"added":"2020-03-23T23:16:00Z","history":[{"day":"2026-11-13","streams":221529062,"daily":154783,"source":null},{"day":"2026-11-20","streams":222630610,"daily":151269,"source":null},{"day":"2026-11-27","streams":223732158,"daily":153272,"source":null},{"day":"2026-12-04","streams":224833706,"daily":152662,"source":null},{"day":"2026-12-11","streams":225935254,"daily":152622,"source":null},{"day":"2026-12-18","streams":227036802,"daily":156236,"source":null}]},{"id":"demo-song-82","name":"Riders on the Storm","album":null,"cover":null,"duration":228000,"explicit":false,"artists":[{"id":"demo-thedoors","name":"The Doors"}],"added":"2023-01-11T20:37:00Z","history":[{"day":"2026-11-13","streams":74516602,"daily":69426,"source":null},{"day":"2026-11-20","streams":74994884,"daily":70274,"source":null},{"day":"2026-11-27","streams":75473166,"daily":69897,"source":null},{"day":"2026-12-04","streams":75951448,"daily":67204,"source":null},{"day":"2026-12-11","streams":76429730,"daily":68063,"source":null},{"day":"2026-12-18","streams":76908012,"daily":69515,"source":null}]},{"id":"demo-song-83","name":"Chop Suey!","album":null,"cover":null,"duration":219000,"explicit":false,"artists":[{"id":"demo-systemofadown","name":"System Of A Down"}],"added":"2022-05-03T12:32:00Z","history":[{"day":"2026-11-13","streams":873735068,"daily":850428,"source":null},{"day":"2026-11-20","streams":879806105,"daily":837643,"source":null},{"day":"2026-11-27","streams":885877142,"daily":864055,"source":null},{"day":"2026-12-04","streams":891948179,"daily":864507,"source":null},{"day":"2026-12-11","streams":898019216,"daily":868044,"source":null},{"day":"2026-12-18","streams":904090253,"daily":898126,"source":null}]},{"id":"demo-song-84","name":"Toxicity","album":null,"cover":null,"duration":281000,"explicit":false,"artists":[{"id":"demo-systemofadown","name":"System Of A Down"}],"added":"2026-05-24T20:31:00Z","history":[{"day":"2026-11-13","streams":252087112,"daily":199487,"source":null},{"day":"2026-11-20","streams":253478299,"daily":203625,"source":null},{"day":"2026-11-27","streams":254869486,"daily":192058,"source":null},{"day":"2026-12-04","streams":256260673,"daily":195578,"source":null},{"day":"2026-12-11","streams":257651860,"daily":195617,"source":null},{"day":"2026-12-18","streams":259043047,"daily":199295,"source":null}]},{"id":"demo-song-85","name":"B.Y.O.B.","album":null,"cover":null,"duration":214000,"explicit":false,"artists":[{"id":"demo-systemofadown","name":"System Of A Down"}],"added":"2022-08-14T20:42:00Z","history":[{"day":"2026-11-13","streams":111727425,"daily":124558,"source":null},{"day":"2026-11-20","streams":112619022,"daily":123111,"source":null},{"day":"2026-11-27","streams":113510619,"daily":123676,"source":null},{"day":"2026-12-04","streams":114402216,"daily":129081,"source":null},{"day":"2026-12-11","streams":115293813,"daily":124183,"source":null},{"day":"2026-12-18","streams":116185410,"daily":127179,"source":null}]},{"id":"demo-song-86","name":"Caramel","album":null,"cover":null,"duration":291000,"explicit":false,"artists":[{"id":"demo-sleeptoken","name":"Sleep Token"}],"added":"2025-09-18T22:58:00Z","history":[{"day":"2026-11-13","streams":21084873,"daily":35141,"source":null},{"day":"2026-11-20","streams":21718012,"daily":36197,"source":null},{"day":"2026-11-27","streams":22773279,"daily":37955,"source":null},{"day":"2026-12-04","streams":31639136,"daily":52732,"source":null},{"day":"2026-12-11","streams":54868989,"daily":91448,"source":null},{"day":"2026-12-18","streams":88673720,"daily":147790,"source":null}]},{"id":"demo-song-87","name":"The Summoning","album":null,"cover":null,"duration":373000,"explicit":false,"artists":[{"id":"demo-sleeptoken","name":"Sleep Token"}],"added":"2022-02-20T12:48:00Z","history":[{"day":"2026-11-13","streams":19246114,"daily":32077,"source":null},{"day":"2026-11-20","streams":19824037,"daily":33040,"source":null},{"day":"2026-11-27","streams":20787278,"daily":34645,"source":null},{"day":"2026-12-04","streams":28879965,"daily":48133,"source":null},{"day":"2026-12-11","streams":50084000,"daily":83473,"source":null},{"day":"2026-12-18","streams":80940704,"daily":134901,"source":null}]},{"id":"demo-song-88","name":"Chokehold","album":null,"cover":null,"duration":331000,"explicit":false,"artists":[{"id":"demo-sleeptoken","name":"Sleep Token"}],"added":"2021-10-02T13:05:00Z","history":[{"day":"2026-11-13","streams":18086856,"daily":30145,"source":null},{"day":"2026-11-20","streams":18629969,"daily":31050,"source":null},{"day":"2026-11-27","streams":19535190,"daily":32559,"source":null},{"day":"2026-12-04","streams":27140428,"daily":45234,"source":null},{"day":"2026-12-11","streams":47067272,"daily":78445,"source":null},{"day":"2026-12-18","streams":76065374,"daily":126776,"source":null}]},{"id":"demo-song-89","name":"Granite","album":null,"cover":null,"duration":168000,"explicit":false,"artists":[{"id":"demo-sleeptoken","name":"Sleep Token"}],"added":"2020-10-02T22:22:00Z","history":[{"day":"2026-11-13","streams":14673728,"daily":24456,"source":null},{"day":"2026-11-20","streams":15114352,"daily":25191,"source":null},{"day":"2026-11-27","streams":15848751,"daily":26415,"source":null},{"day":"2026-12-04","streams":22018823,"daily":36698,"source":null},{"day":"2026-12-11","streams":38185320,"daily":63642,"source":null},{"day":"2026-12-18","streams":61711259,"daily":102852,"source":null}]},{"id":"demo-song-90","name":"Mystery","album":null,"cover":null,"duration":159000,"explicit":false,"artists":[{"id":"demo-turnstile","name":"Turnstile"}],"added":"2021-01-22T20:17:00Z","history":[{"day":"2026-11-13","streams":32386864,"daily":53978,"source":null},{"day":"2026-11-20","streams":33230659,"daily":55384,"source":null},{"day":"2026-11-27","streams":34629955,"daily":57717,"source":null},{"day":"2026-12-04","streams":46088359,"daily":76814,"source":null},{"day":"2026-12-11","streams":74378909,"daily":123965,"source":null},{"day":"2026-12-18","streams":112895602,"daily":188159,"source":null}]},{"id":"demo-song-91","name":"Holiday","album":null,"cover":null,"duration":217000,"explicit":false,"artists":[{"id":"demo-turnstile","name":"Turnstile"}],"added":"2019-03-02T00:46:00Z","history":[{"day":"2026-11-13","streams":29492548,"daily":49154,"source":null},{"day":"2026-11-20","streams":30260935,"daily":50435,"source":null},{"day":"2026-11-27","streams":31535180,"daily":52559,"source":null},{"day":"2026-12-04","streams":41969581,"daily":69949,"source":null},{"day":"2026-12-11","streams":67731890,"daily":112886,"source":null},{"day":"2026-12-18","streams":102806462,"daily":171344,"source":null}]},{"id":"demo-song-92","name":"Blackout","album":null,"cover":null,"duration":289000,"explicit":false,"artists":[{"id":"demo-turnstile","name":"Turnstile"}],"added":"2025-02-25T21:44:00Z","history":[{"day":"2026-11-13","streams":22862559,"daily":38104,"source":null},{"day":"2026-11-20","streams":23458212,"daily":39097,"source":null},{"day":"2026-11-27","streams":24446003,"daily":40743,"source":null},{"day":"2026-12-04","streams":32534729,"daily":54225,"source":null},{"day":"2026-12-11","streams":52505615,"daily":87509,"source":null},{"day":"2026-12-18","streams":79695347,"daily":132826,"source":null}]},{"id":"demo-song-93","name":"Just Pretend","album":null,"cover":null,"duration":257000,"explicit":false,"artists":[{"id":"demo-badomens","name":"Bad Omens"}],"added":"2026-11-21T13:54:00Z","history":[{"day":"2026-11-13","streams":46750340,"daily":77917,"source":null},{"day":"2026-11-20","streams":48018934,"daily":80032,"source":null},{"day":"2026-11-27","streams":50125582,"daily":83543,"source":null},{"day":"2026-12-04","streams":67497106,"daily":112495,"source":null},{"day":"2026-12-11","streams":111086263,"daily":185144,"source":null},{"day":"2026-12-18","streams":171519322,"daily":285866,"source":null}]},{"id":"demo-song-94","name":"Like a Villain","album":null,"cover":null,"duration":225000,"explicit":false,"artists":[{"id":"demo-badomens","name":"Bad Omens"}],"added":"2020-04-02T17:52:00Z","history":[{"day":"2026-11-13","streams":29019746,"daily":48366,"source":null},{"day":"2026-11-20","streams":29807211,"daily":49679,"source":null},{"day":"2026-11-27","streams":31114890,"daily":51858,"source":null},{"day":"2026-12-04","streams":41898067,"daily":69830,"source":null},{"day":"2026-12-11","streams":68955544,"daily":114926,"source":null},{"day":"2026-12-18","streams":106468684,"daily":177448,"source":null}]},{"id":"demo-song-95","name":"The Death of Peace of Mind","album":null,"cover":null,"duration":375000,"explicit":false,"artists":[{"id":"demo-badomens","name":"Bad Omens"}],"added":"2023-09-04T12:33:00Z","history":[{"day":"2026-11-13","streams":24341629,"daily":40569,"source":null},{"day":"2026-11-20","streams":25002150,"daily":41670,"source":null},{"day":"2026-11-27","streams":26099025,"daily":43498,"source":null},{"day":"2026-12-04","streams":35143904,"daily":58573,"source":null},{"day":"2026-12-11","streams":57839591,"daily":96399,"source":null},{"day":"2026-12-18","streams":89305438,"daily":148842,"source":null}]},{"id":"demo-song-96","name":"Beggin'","album":null,"cover":null,"duration":196000,"explicit":false,"artists":[{"id":"demo-mneskin","name":"Måneskin"}],"added":"2019-07-11T20:59:00Z","history":[{"day":"2026-11-13","streams":39626624,"daily":66044,"source":null},{"day":"2026-11-20","streams":40730534,"daily":67884,"source":null},{"day":"2026-11-27","streams":42565390,"daily":70942,"source":null},{"day":"2026-12-04","streams":57766398,"daily":96277,"source":null},{"day":"2026-12-11","streams":96323363,"daily":160539,"source":null},{"day":"2026-12-18","streams":150431086,"daily":250718,"source":null}]},{"id":"demo-song-97","name":"I Wanna Be Your Slave","album":null,"cover":null,"duration":330000,"explicit":false,"artists":[{"id":"demo-mneskin","name":"Måneskin"}],"added":"2023-09-25T12:58:00Z","history":[{"day":"2026-11-13","streams":24983471,"daily":41639,"source":null},{"day":"2026-11-20","streams":25679455,"daily":42799,"source":null},{"day":"2026-11-27","streams":26836280,"daily":44727,"source":null},{"day":"2026-12-04","streams":36420087,"daily":60700,"source":null},{"day":"2026-12-11","streams":60729167,"daily":101215,"source":null},{"day":"2026-12-18","streams":94842563,"daily":158071,"source":null}]},{"id":"demo-song-98","name":"Zitti e buoni","album":null,"cover":null,"duration":161000,"explicit":false,"artists":[{"id":"demo-mneskin","name":"Måneskin"}],"added":"2024-05-26T18:36:00Z","history":[{"day":"2026-11-13","streams":22854220,"daily":38090,"source":null},{"day":"2026-11-20","streams":23490888,"daily":39151,"source":null},{"day":"2026-11-27","streams":24549121,"daily":40915,"source":null},{"day":"2026-12-04","streams":33316135,"daily":55527,"source":null},{"day":"2026-12-11","streams":55553440,"daily":92589,"source":null},{"day":"2026-12-18","streams":86759475,"daily":144599,"source":null}]},{"id":"demo-gone","name":"Old Favourite","album":null,"cover":null,"duration":215000,"explicit":false,"artists":[{"id":"demo-queen","name":"Queen"}],"added":"2020-06-01T18:00:00Z","former":true,"history":[{"day":"2026-11-13","streams":41000000,"daily":12800,"source":null},{"day":"2026-11-20","streams":41090000,"daily":12800,"source":null},{"day":"2026-11-27","streams":41180000,"daily":12800,"source":null}]}]};</script>
+</head>
+<body>
+<header class="head"><div class="head-inner">
+	<a class="brand" href="#overview" aria-label="Spotify stats, back to the overview"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23" rx="5"/><path d="M5.5 13.5h3.2V18H5.5zM10.4 6h3.2v12h-3.2zM15.3 10h3.2v8h-3.2z"/></svg><span>Spotify stats</span></a>
+	<nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
+	<div class="run" id="run" role="status"></div>
+	<div class="updated" id="updated"></div>
+</div><div class="runbar" id="runbar"></div></header>
+<main>
+	<div class="note" id="demo-note" hidden><b>Demo.</b> The artists and songs are real, every number is made up.</div>
+	<section id="v-overview" role="tabpanel"><div class="loading" role="status"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23" rx="5"/><path d="M5.5 13.5h3.2V18H5.5zM10.4 6h3.2v12h-3.2zM15.3 10h3.2v8h-3.2z"/></svg><div>Loading numbers …</div></div></section>
+	<section id="v-artists" role="tabpanel" hidden></section>
+	<section id="v-songs" role="tabpanel" hidden></section>
+	<section id="v-compare" role="tabpanel" hidden></section>
+</main>
+<dialog id="dlg"></dialog>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+// build elements; text always via textContent (names come from outside)
+function h (tag, props, ...kids) {
+	const e = document.createElement(tag);
+	for (const [k, v] of Object.entries(props || {})) {
+		if (v === false || v == null) continue;
+		if (k === "class") e.className = v;
+		else if (k === "text") e.textContent = v;
+		else if (k === "style") e.style.cssText = v;
+		else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+		else e.setAttribute(k, v === true ? "" : v);
+	}
+	for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+	return e;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv (tag, props, ...kids) {
+	const e = document.createElementNS(SVGNS, tag);
+	for (const [k, v] of Object.entries(props || {})) if (v != null && v !== false) e.setAttribute(k, v);
+	for (const kid of kids.flat(Infinity)) if (kid != null) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+	return e;
+}
+const nf = new Intl.NumberFormat("en-US");
+const full = (n) => (n == null ? "–" : nf.format(Math.round(n)));
+function short (n) {
+	if (n == null) return "–";
+	const a = Math.abs(n);
+	const f = (x, u) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: x >= 100 ? 0 : 1 }).format(x)}${u}`;
+	if (a >= 1e9) return f(n / 1e9, "B");
+	if (a >= 1e6) return f(n / 1e6, "M");
+	if (a >= 1e4) return f(n / 1e3, "K");
+	return nf.format(Math.round(n));
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthShort = (m) => { const [y, mo] = m.split("-"); return `${MON[+mo - 1]} ${y.slice(2)}`; };
+const monthLong = (m) => { const [y, mo] = m.split("-"); return new Date(+y, +mo - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }); };
+const dateShort = (iso) => new Date(iso).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "2-digit" });
+const percent = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(Math.abs(x))}%`;
+const lastWith = (l, f) => { for (let i = l.length - 1; i >= 0; i--) if (l[i][f] != null) return l[i]; return null; };
+// cover or artist photo; without one a tile in a colour of its own with the initials (the demo has no pictures at all)
+function hueOf (x) { let n = 7; for (const c of String(x)) n = (n * 31 + c.codePointAt(0)) % 3600; return Math.round(n / 10); }
+function initials (x) {
+	const w = String(x).replace(/^the\s+/i, "").replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
+	return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase() : "♪";
+}
+function pic (src, label, round, hueKey = label, lazy = true) {
+	const cls = round ? "pic round" : "pic";
+	if (src) return h("img", { class: cls, src, alt: "", loading: lazy ? "lazy" : null, referrerpolicy: "no-referrer" });
+	return h("div", { class: `${cls} ph`, style: `--h:${hueOf(hueKey)}`, "aria-hidden": "true", text: initials(label) });
+}
+const artistPic = (k, lazy) => pic(k.image, k.name, true, k.name, lazy);
+const songPic = (s, lazy) => pic(s.cover, s.name, false, (s.artists[0] || {}).name || s.name, lazy);
+const SLOTS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
+
+/* ---------- tooltip ---------- */
+const tip = h("div", { class: "tip", role: "tooltip" });
+document.body.append(tip);
+function showTip (ev, head, rows) {
+	// a modal dialog sits in the top layer, so the tooltip has to be inside it to be seen
+	const host = document.querySelector("dialog[open]") || document.body;
+	if (tip.parentNode !== host) host.append(tip);
+	tip.replaceChildren(head ? h("div", { class: "tk", text: head }) : null,
+		...rows.map(([value, name, color]) => h("div", { class: "tr" }, color ? h("i", { style: `background:${color}` }) : null, h("b", { text: value }), name ? h("span", { text: name }) : null)));
+	tip.style.display = "block";
+	const b = tip.getBoundingClientRect();
+	let x = ev.clientX + 14, y = ev.clientY + 14;
+	if (x + b.width > innerWidth - 8) x = ev.clientX - b.width - 14;
+	if (y + b.height > innerHeight - 8) y = ev.clientY - b.height - 14;
+	tip.style.left = `${Math.max(8, x)}px`;
+	tip.style.top = `${Math.max(8, y)}px`;
+}
+const hideTip = () => { tip.style.display = "none"; };
+function hover (el, head, rows) {
+	const show = (ev) => {
+		if (ev.type === "focus") { const r = el.getBoundingClientRect(); ev = { clientX: r.left + r.width / 2, clientY: r.top }; }
+		showTip(ev, head, rows);
+	};
+	el.addEventListener("pointermove", show);
+	el.addEventListener("pointerleave", hideTip);
+	el.addEventListener("focus", show);
+	el.addEventListener("blur", hideTip);
+	return el;
+}
+
+/* ---------- card with a table view ---------- */
+function card (title, subtitle, content, table, extra = "") {
+	const body = h("div", { class: "cbody" }, content);
+	let tab = false;
+	const btn = table ? h("button", { class: "btn-small", type: "button", "aria-pressed": "false", text: "Table" }) : null;
+	if (btn) btn.addEventListener("click", () => {
+		tab = !tab;
+		btn.setAttribute("aria-pressed", tab);
+		btn.textContent = tab ? "Chart" : "Table";
+		body.replaceChildren(tab ? buildTable(table) : content);
+	});
+	return h("div", { class: `card ${extra}` }, h("div", { class: "card-head" }, h("div", {}, h("h2", { text: title }), subtitle ? h("div", { class: "sub", text: subtitle }) : null), btn), body);
+}
+function buildTable ({ head, rows }) {
+	return h("div", { class: "scroll" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, head.map((k) => h("th", { text: k })))), h("tbody", {}, rows.map((z) => h("tr", {}, z.map((c) => h("td", { text: c })))))));
+}
+
+/* ---------- charts ---------- */
+function niceTicks (max, n = 4) {
+	if (!(max > 0)) return { step: 1, upper: 1 };
+	const raw = max / n, mag = 10 ** Math.floor(Math.log10(raw)), r = raw / mag;
+	const step = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * mag;
+	return { step, upper: Math.ceil(max / step) * step };
+}
+
+// lines: series = [{ name, color, values: [..one per x..] }], xs = labels
+function lines ({ xs, series, fmtY = short, area = false, height = 250, fmtTip = full, zeroBase = true, showDelta = true }) {
+	const B = 760, H = height, m = { l: 62, r: 16, t: 12, b: 28 };
+	const all = series.flatMap((r) => r.values).filter((v) => v != null);
+	if (!all.length) return h("div", { class: "empty", text: "No values yet." });
+	const lo = Math.min(...all), hi = Math.max(...all);
+	let y0 = 0, step, upper;
+	if (zeroBase && lo >= 0) ({ step, upper } = niceTicks(hi * 1.04));
+	else {
+		// without a zero base (growth in %): range around the values, with some padding
+		const pad = (hi - lo) * 0.18 || Math.abs(hi) * 0.1 || 1;
+		step = niceTicks(hi - lo + 2 * pad).step;
+		y0 = Math.floor((lo - pad) / step) * step;
+		upper = Math.ceil((hi + pad) / step) * step;
+	}
+	const px = (i) => (xs.length === 1 ? m.l + (B - m.l - m.r) / 2 : m.l + (i * (B - m.l - m.r)) / (xs.length - 1));
+	const py = (v) => H - m.b - ((v - y0) / (upper - y0 || 1)) * (H - m.t - m.b);
+	const svg = sv("svg", { class: "dia", viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": series.map((r) => r.name).join(", ") });
+	for (let t = y0; t <= upper + 1e-9; t += step) {
+		svg.append(sv("line", { class: "gridline", x1: m.l, x2: B - m.r, y1: py(t), y2: py(t) }), sv("text", { x: m.l - 8, y: py(t) + 4, "text-anchor": "end" }, fmtY(t)));
+	}
+	const everyN = Math.max(1, Math.ceil(xs.length / 9));
+	xs.forEach((x, i) => { if (i === xs.length - 1 || (i % everyN === 0 && xs.length - 1 - i >= Math.ceil(everyN * 0.8))) svg.append(sv("text", { x: px(i), y: H - 8, "text-anchor": xs.length === 1 ? "middle" : i === 0 ? "start" : i === xs.length - 1 ? "end" : "middle" }, x)); });
+	const points = [];
+	for (const r of series) {
+		const parts = r.values.map((v, i) => (v == null ? null : [px(i), py(v)]));
+		const pathData = parts.map((p, i) => (p ? `${parts[i - 1] ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}` : "")).join("");
+		if (area && parts.filter(Boolean).length > 1) {
+			const ok = parts.filter(Boolean);
+			svg.append(sv("path", { d: `${pathData}L${ok[ok.length - 1][0]},${py(Math.max(y0, 0))}L${ok[0][0]},${py(Math.max(y0, 0))}Z`, fill: r.color, opacity: 0.1 }));
+		}
+		if (parts.filter(Boolean).length > 1) svg.append(sv("path", { d: pathData, fill: "none", stroke: r.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+		parts.forEach((p, i) => {
+			if (!p) return;
+			const isLastPoint = parts.slice(i + 1).every((q) => !q);
+			if (xs.length <= 18 || isLastPoint) svg.append(sv("circle", { cx: p[0], cy: p[1], r: 4, fill: r.color, stroke: "var(--surface)", "stroke-width": 2 }));
+		});
+		points.push(parts);
+	}
+	// end value right at the end of the line (only if it doesn't collide)
+	const end = series.map((r, k) => { const i = r.values.length - 1 - [...r.values].reverse().findIndex((v) => v != null); return r.values.some((v) => v != null) ? { k, i, y: py(r.values[i]) } : null; }).filter(Boolean).sort((a, b) => a.y - b.y);
+	let latest = -99;
+	for (const e of end) {
+		if (e.y - latest < 14) continue;
+		latest = e.y;
+		const x = px(e.i);
+		const onLeft = x > B - 70;
+		svg.append(sv("text", { x: onLeft ? x - 9 : x + 9, y: e.y - (onLeft ? 10 : -4), "text-anchor": onLeft ? "end" : "start", style: "fill:var(--text);font-weight:600" }, fmtY(series[e.k].values[e.i])));
+	}
+	const cross = sv("line", { class: "crosshair", y1: m.t, y2: H - m.b, style: "display:none" });
+	const hitArea = sv("rect", { x: m.l - 10, y: 0, width: B - m.l - m.r + 20, height: H, fill: "transparent", style: "cursor:crosshair" });
+	svg.append(cross, hitArea);
+	const nearest = (ev) => {
+		const r = svg.getBoundingClientRect();
+		const x = ((ev.clientX - r.left) / r.width) * B;
+		return Math.max(0, Math.min(xs.length - 1, xs.length === 1 ? 0 : Math.round(((x - m.l) / (B - m.l - m.r)) * (xs.length - 1))));
+	};
+	hitArea.addEventListener("pointermove", (ev) => {
+		const i = nearest(ev);
+		cross.setAttribute("x1", px(i)); cross.setAttribute("x2", px(i)); cross.style.display = "";
+		showTip(ev, xs[i], series.map((r) => {
+			const v = r.values[i];
+			if (v == null) return ["–", r.name, r.color];
+			let before = null;
+			for (let j = i - 1; j >= 0; j--) if (r.values[j] != null) { before = r.values[j]; break; }
+			const change = showDelta && before != null ? ` (${v - before >= 0 ? "+" : "−"}${short(Math.abs(v - before))})` : "";
+			return [fmtTip(v) + change, r.name, r.color];
+		}));
+	});
+	hitArea.addEventListener("pointerleave", () => { cross.style.display = "none"; hideTip(); });
+	return svg;
+}
+
+// columns (html): one per label
+function columns ({ xs, values, tipRows, labels = xs, tight = false, highlight = true }) {
+	const max = Math.max(...values, 1);
+	const height = 190;
+	const maxIndex = values.indexOf(Math.max(...values));
+	const row = h("div", { class: "columns" }, values.map((v, i) => {
+		const s = h("div", { class: "col", tabindex: "0" }, h("div", { class: "v", text: highlight && i === maxIndex && v > 0 ? full(v) : "" }), h("div", { class: "s", style: `height:${(v / max) * height}px` }));
+		return hover(s, xs[i], [[tipRows(v, i), null, "var(--accent)"]]);
+	}));
+	return h("div", {}, row, h("div", { class: `axes ${tight ? "tight" : ""}` }, labels.map((b) => h("span", { text: b }))));
+}
+
+// bar rows (html): rows = [{ name, sub, value, text, pic, href, tipRows:[head, rows] }]
+function barRows (rows, max) {
+	max = max || Math.max(...rows.map((z) => z.value), 1);
+	return h("div", { class: "rows" }, rows.map((z) => {
+		const name = h(z.href ? "a" : "div", { class: "name", href: z.href, target: z.href ? "_blank" : null, rel: z.href ? "noopener noreferrer" : null, title: z.sub ? `${z.name} · ${z.sub}` : z.name }, z.pic || null, h("span", { class: "nm" }, h("b", { text: z.name }), z.sub ? h("small", { text: z.sub }) : null));
+		const row = h("div", { class: `row${z.onOpen ? " clickable" : ""}`, tabindex: "0", role: z.onOpen ? "button" : null, onclick: z.onOpen || null, onkeydown: z.onOpen ? (e) => { if (e.key === "Enter") z.onOpen(); } : null }, name, h("div", { class: "track" }, h("div", { class: "bar", style: `width:${Math.max(0.5, (z.value / max) * 80)}%` }), h("span", { class: "value", text: z.text })));
+		return z.tipRows ? hover(row, z.tipRows[0], z.tipRows[1]) : row;
+	}));
+}
+
+function sparkline (values, width = 84, height = 26) {
+	const ok = values.filter((v) => v != null);
+	if (!ok.length) return h("span");
+	const lo = Math.min(...ok), hi = Math.max(...ok), span = hi - lo || 1;
+	const pts = values.map((v, i) => (v == null ? null : [values.length === 1 ? width / 2 : (i * (width - 8)) / (values.length - 1) + 4, height - 4 - ((v - lo) / span) * (height - 8)])).filter(Boolean);
+	const svg = sv("svg", { width: width, height: height, viewBox: `0 0 ${width} ${height}` });
+	if (pts.length > 1) svg.append(sv("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(""), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+	const l = pts[pts.length - 1];
+	svg.append(sv("circle", { cx: l[0], cy: l[1], r: 3.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }));
+	return svg;
+}
+
+/* ---------- data ---------- */
+let D = null;
+let RANKS = null;
+let SONGS_BY = null;
+const latestDay = () => D.days[D.days.length - 1] || null;
+const dayShort = (t) => new Date(`${t}T12:00:00`).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "2-digit" });
+const dayLong = (t) => new Date(`${t}T12:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
+const dateLong = (iso) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" });
+const monthYear = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+function timeAgo (iso) {
+	const dayCount = Math.floor((Date.now() - new Date(iso)) / 864e5);
+	if (dayCount < 1) return "today";
+	if (dayCount < 60) return `${dayCount} days ago`;
+	const months = Math.floor(dayCount / 30.44);
+	if (months < 24) return `${months} months ago`;
+	return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(dayCount / 365.25)} years ago`;
+}
+const durationText = (ms) => (ms ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}` : "–");
+
+function artistValues (k) {
+	const h1 = lastWith(k.history, "listeners");
+	const prev = h1 ? k.history.filter((v) => v.listeners != null && v.day < h1.day).pop() : null;
+	const s1 = lastWith(k.history, "streams");
+	return { listeners: h1 ? h1.listeners : null, previous: prev ? prev.listeners : null, delta: h1 && prev && prev.listeners ? ((h1.listeners - prev.listeners) / prev.listeners) * 100 : null, streams: s1 ? s1.streams : null, daily: (lastWith(k.history, "daily") || {}).daily ?? null };
+}
+const songStreams = (s) => { const v = lastWith(s.history, "streams"); return v ? v.streams : null; };
+// streams per day: from kworb, if missing computed from the last two measurements (growth of the total / days)
+function dailyInfo (s) {
+	const v = lastWith(s.history, "daily");
+	if (v && v.daily != null) return { value: v.daily, computed: false };
+	const p = s.history.filter((x) => x.streams != null);
+	if (p.length >= 2) {
+		const a = p[p.length - 2], b = p[p.length - 1];
+		const dayCount = (new Date(`${b.day}T12:00:00`) - new Date(`${a.day}T12:00:00`)) / 864e5;
+		if (dayCount >= 3 && b.streams >= a.streams) return { value: Math.round((b.streams - a.streams) / dayCount), computed: true };
+	}
+	return { value: null, computed: false };
+}
+const songDaily = (s) => dailyInfo(s).value;
+const activeSongs = () => D.songs.filter((s) => !s.former);
+const activeArtists = () => D.artists.filter((k) => !k.former);
+// songs per artist id (every artist of a song counts, also on "feat.")
+function songsByArtist () {
+	if (SONGS_BY) return SONGS_BY;
+	SONGS_BY = new Map();
+	for (const s of activeSongs()) for (const a of s.artists) if (a.id) { if (!SONGS_BY.has(a.id)) SONGS_BY.set(a.id, []); if (!SONGS_BY.get(a.id).includes(s)) SONGS_BY.get(a.id).push(s); }
+	return SONGS_BY;
+}
+const songCount = (k) => (songsByArtist().get(k.id) || []).length;
+// "listening since": date of the first liked song of this artist (Spotify gives no follow date)
+const artistSince = (k) => { const l = songsByArtist().get(k.id) || []; return l.length ? l.reduce((m, s) => (s.added < m ? s.added : m), l[0].added) : null; };
+const artistLatest = (k) => { const l = songsByArtist().get(k.id) || []; return l.length ? l.reduce((m, s) => (s.added > m ? s.added : m), l[0].added) : null; };
+function ranks () {
+	if (RANKS) return RANKS;
+	const artistList = activeArtists().filter((k) => artistValues(k).listeners != null).sort((a, b) => artistValues(b).listeners - artistValues(a).listeners);
+	const songList = activeSongs().filter((s) => songStreams(s) != null).sort((a, b) => songStreams(b) - songStreams(a));
+	const byDate = [...activeSongs()].sort((a, b) => a.added.localeCompare(b.added));
+	RANKS = { k: new Map(artistList.map((k, i) => [k.id, i + 1])), aN: artistList.length, s: new Map(songList.map((s, i) => [s.id, i + 1])), sN: songList.length, pos: new Map(byDate.map((s, i) => [s.id, i + 1])) };
+	return RANKS;
+}
+function dayLabels (days) { return days.map(dayShort); }
+const songArtistNames = (s) => s.artists.map((k) => k.name).join(", ");
+
+/* ---------- cards with a toggle (reverse the order) ---------- */
+function cardToggle (title, subtitle, options, build, extra = "") {
+	let mode = options[0][0], tab = false;
+	const body = h("div", { class: "cbody" });
+	const btn = h("button", { class: "btn-small", type: "button", "aria-pressed": "false", text: "Table" });
+	const seg = h("div", { class: "seg", role: "group", "aria-label": `${title}: order` });
+	const render = () => {
+		seg.replaceChildren(...options.map(([id, t]) => h("button", { type: "button", class: "seg-btn", "aria-pressed": String(mode === id), text: t, onclick: () => { mode = id; render(); } })));
+		const r = build(mode);
+		btn.style.display = r.table ? "" : "none";
+		btn.textContent = tab ? "Chart" : "Table";
+		btn.setAttribute("aria-pressed", String(tab));
+		body.replaceChildren(tab && r.table ? buildTable(r.table) : r.content);
+	};
+	btn.addEventListener("click", () => { tab = !tab; render(); });
+	render();
+	return h("div", { class: `card ${extra}` }, h("div", { class: "card-head" }, h("div", {}, h("h2", { text: title }), subtitle ? h("div", { class: "sub", text: subtitle }) : null), h("div", { class: "head-right" }, options.length > 1 ? seg : null, btn)), body);
+}
+
+/* ---------- view: overview ---------- */
+function overview () {
+	const root = $("#v-overview");
+	const songs = activeSongs(), artistList = activeArtists();
+	const withStreams = songs.filter((s) => songStreams(s) != null);
+	const listenersSum = artistList.reduce((a, k) => a + (artistValues(k).listeners || 0), 0);
+	const dailySum = songs.reduce((a, s) => a + (songDaily(s) || 0), 0);
+	const niche = withStreams.length ? (withStreams.filter((s) => songStreams(s) < 1e6).length / withStreams.length) * 100 : null;
+	const sorted = [...songs].sort((a, b) => a.added.localeCompare(b.added));
+	const since = sorted[0] ? new Date(sorted[0].added).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
+
+	root.replaceChildren(
+		h("div", { class: "hero" }, h("div", { class: "big", text: full(songs.length) }), h("div", { class: "text" }, h("b", { text: "Liked songs" }), ` and ${artistList.length} followed artists${since ? `, collected since ${since}` : ""}.`)),
+		h("div", { class: "tiles" },
+			tile("Listeners of your artists", short(listenersSum), "monthly listeners, all followed artists together"),
+			tile("Streams per day", short(dailySum), `sum of your liked songs, ${full(withStreams.length)} with numbers`),
+			tile("Niche share", niche == null ? "–" : `${Math.round(niche)}%`, "songs under 1M streams"),
+			tile("Avg per month", full(avgPerMonth(songs)), "new liked songs")
+		),
+		h("div", { class: "cardgrid" },
+			cardGrowth(songs), cardPerMonth(songs),
+			cardRising(artistList), cardTakingOff(withStreams),
+			cardArtistListeners(artistList), cardSongsStreams(withStreams),
+			cardArtistSince(artistList), cardSongsDate(songs),
+			cardSongsPerArtist(), cardKnown(withStreams),
+			cardHeat(songs)
+		)
+	);
+}
+function tile (l, w, d) { return h("div", { class: "tile" }, h("div", { class: "l", text: l }), h("div", { class: "w", text: w }), h("div", { class: "d", text: d })); }
+function monthsFrom (songs) {
+	const first = songs.map((s) => s.added.slice(0, 7)).sort()[0];
+	if (!first) return [];
+	const now = new Date(), end = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+	const list = []; let [y, m] = first.split("-").map(Number);
+	while (`${y}-${String(m).padStart(2, "0")}` <= end) { list.push(`${y}-${String(m).padStart(2, "0")}`); if (++m > 12) { m = 1; y++; } }
+	return list;
+}
+function countPerMonth (songs) { const ms = monthsFrom(songs); const z = Object.fromEntries(ms.map((m) => [m, 0])); for (const s of songs) z[s.added.slice(0, 7)]++; return { ms, values: ms.map((m) => z[m]) }; }
+function avgPerMonth (songs) { const { values } = countPerMonth(songs); return values.length ? songs.length / values.length : 0; }
+
+// who took off lately: growth over the last few measurements, in %
+function risingWindow () { return Math.max(1, Math.min(4, D.days.length - 1)); }
+function growthOver (history, field, k) {
+	const p = history.filter((v) => v[field] != null);
+	if (p.length < 2) return null;
+	const last = p[p.length - 1], from = p[Math.max(0, p.length - 1 - k)];
+	if (!from[field]) return null;
+	return { from, last, pct: (last[field] / from[field] - 1) * 100 };
+}
+const pctText = (p) => `+${p.toFixed(p >= 100 ? 0 : 1)}%`;
+function cardRising (artistList) {
+	const k = risingWindow();
+	const list = artistList.map((a) => ({ a, g: growthOver(a.history, "listeners", k) })).filter((x) => x.g).sort((x, y) => y.g.pct - x.g.pct).slice(0, 8);
+	if (D.days.length < 2 || !list.length) return card("On the rise", "Biggest growth in monthly listeners", h("div", { class: "empty", text: "This needs at least two measurements." }), null, "rise");
+	return card("On the rise", `Growth in monthly listeners over the last ${k} measurement${k > 1 ? "s" : ""}`,
+		barRows(list.map(({ a, g }) => ({ name: a.name, value: g.pct, text: pctText(g.pct), pic: artistPic(a), onOpen: () => artistDetail(a), tipRows: [a.name, [[full(g.last.listeners), "monthly listeners now", "var(--accent)"], [full(g.from.listeners), `on ${dayShort(g.from.day)}`, null]]] }))),
+		{ head: ["Artist", "From", "Now", "Growth"], rows: list.map(({ a, g }) => [a.name, full(g.from.listeners), full(g.last.listeners), pctText(g.pct)]) }, "rise");
+}
+function cardTakingOff (withStreams) {
+	const k = risingWindow();
+	const list = withStreams.map((s) => ({ s, g: growthOver(s.history, "streams", k) })).filter((x) => x.g).sort((x, y) => y.g.pct - x.g.pct).slice(0, 8);
+	if (D.days.length < 2 || !list.length) return card("Songs taking off", "Biggest growth in total streams", h("div", { class: "empty", text: "This needs at least two measurements." }), null, "rise");
+	return card("Songs taking off", `Growth in total streams over the last ${k} measurement${k > 1 ? "s" : ""}`,
+		barRows(list.map(({ s, g }) => ({ name: s.name, sub: songArtistNames(s), value: g.pct, text: pctText(g.pct), pic: songPic(s), onOpen: () => songDetail(s), tipRows: [s.name, [[full(g.last.streams), "streams now", "var(--accent)"], [full(g.from.streams), `on ${dayShort(g.from.day)}`, null]]] }))),
+		{ head: ["Song", "From", "Now", "Growth"], rows: list.map(({ s, g }) => [`${s.name} · ${songArtistNames(s)}`, full(g.from.streams), full(g.last.streams), pctText(g.pct)]) }, "rise");
+}
+
+function cardGrowth (songs) {
+	const { ms, values } = countPerMonth(songs);
+	let sum = 0; const cum = values.map((v) => (sum += v));
+	const xs = ms.map(monthShort);
+	return card("Your library grows", "Liked songs in total, month by month", lines({ xs, series: [{ name: "Liked songs", color: "var(--c1)", values: cum }], area: true }),
+		{ head: ["Month", "New", "Total"], rows: ms.map((m, i) => [monthShort(m), full(values[i]), full(cum[i])]) });
+}
+function cardPerMonth (songs) {
+	const { ms, values } = countPerMonth(songs);
+	const only = ms.slice(-18), w = values.slice(-18);
+	return card("New per month", "How many songs you added each month", columns({ xs: only.map(monthLong), values: w, labels: only.map((m, i) => (i % 2 === (only.length - 1) % 2 ? monthShort(m).split(" ")[0] : "")), tipRows: (v) => `${full(v)} Songs`, tight: true }),
+		{ head: ["Month", "New songs"], rows: only.map((m, i) => [monthLong(m), full(w[i])]) });
+}
+function cardArtistListeners (artistList) {
+	const all = artistList.map((k) => ({ k, w: artistValues(k) })).filter((x) => x.w.listeners != null);
+	if (!all.length) return card("Artists by listeners", "Monthly listeners", h("div", { class: "empty", text: "The listener numbers arrive with the first full run." }));
+	return cardToggle("Artists by listeners", "Monthly listeners of the artists you follow", [["big", "Biggest"], ["small", "Smallest"]], (mode) => {
+		const row = [...all].sort((a, b) => (mode === "big" ? b.w.listeners - a.w.listeners : a.w.listeners - b.w.listeners)).slice(0, 10);
+		return {
+			content: barRows(row.map(({ k, w }) => ({ name: k.name, value: w.listeners, text: short(w.listeners), pic: artistPic(k), onOpen: () => artistDetail(k), tipRows: [k.name, [[full(w.listeners), "monthly listeners", "var(--accent)"]]] }))),
+			table: { head: ["Artist", "Listeners"], rows: row.map(({ k, w }) => [k.name, full(w.listeners)]) }
+		};
+	});
+}
+function cardSongsStreams (withStreams) {
+	if (!withStreams.length) return card("Liked songs by streams", "Total streams", h("div", { class: "empty", text: "Stream numbers arrive with the first full run." }));
+	return cardToggle("Liked songs by streams", `Worldwide total, ${full(withStreams.length)} songs with numbers`, [["most", "Most played"], ["least", "Least played"], ["perday", "Most per day"]], (mode) => {
+		const list = mode === "perday" ? withStreams.filter((s) => songDaily(s) != null).sort((a, b) => songDaily(b) - songDaily(a)) : [...withStreams].sort((a, b) => (mode === "most" ? songStreams(b) - songStreams(a) : songStreams(a) - songStreams(b)));
+		const l = list.slice(0, 10);
+		const value = (s) => (mode === "perday" ? songDaily(s) : songStreams(s));
+		return {
+			content: barRows(l.map((s) => ({ name: s.name, sub: songArtistNames(s), value: value(s), text: short(value(s)), pic: songPic(s), onOpen: () => songDetail(s), tipRows: [s.name, [[full(songStreams(s)), "Total streams", "var(--accent)"], [full(songDaily(s)), "per day", null]]] }))),
+			table: { head: ["Song", mode === "perday" ? "Per day" : "Streams"], rows: l.map((s) => [`${s.name} · ${songArtistNames(s)}`, full(value(s))]) }
+		};
+	});
+}
+function cardArtistSince (artistList) {
+	const all = artistList.map((k) => ({ k, since: artistSince(k) })).filter((x) => x.since);
+	if (!all.length) return card("How long you have listened to artists", "", h("div", { class: "empty", text: "No data yet." }));
+	return cardToggle("How long you have listened to artists", "Date of the first liked song of that artist", [["oldest", "Longest"], ["newest", "Newest"]], (mode) => {
+		const l = [...all].sort((a, b) => (mode === "oldest" ? a.since.localeCompare(b.since) : b.since.localeCompare(a.since))).slice(0, 10);
+		const now = Date.now();
+		const dayCount = (x) => Math.max(1, (now - new Date(x.since)) / 864e5);
+		return {
+			content: barRows(l.map((x) => ({ name: x.k.name, value: dayCount(x), text: `${monthYear(x.since)}`, pic: artistPic(x.k), onOpen: () => artistDetail(x.k), tipRows: [x.k.name, [[dateLong(x.since), "first liked song", "var(--accent)"], [timeAgo(x.since), null, null]]] }))),
+			table: { head: ["Artist", "Since"], rows: l.map((x) => [x.k.name, dateLong(x.since)]) }
+		};
+	});
+}
+function cardSongsDate (songs) {
+	return cardToggle("How long you have had your songs", "When a song became a liked song", [["oldest", "Longest"], ["newest", "Latest"]], (mode) => {
+		const l = [...songs].sort((a, b) => (mode === "oldest" ? a.added.localeCompare(b.added) : b.added.localeCompare(a.added))).slice(0, 10);
+		const now = Date.now();
+		return {
+			content: barRows(l.map((s) => ({ name: s.name, sub: songArtistNames(s), value: Math.max(1, (now - new Date(s.added)) / 864e5), text: dateShort(s.added), pic: songPic(s), onOpen: () => songDetail(s), tipRows: [s.name, [[dateLong(s.added), "added", "var(--accent)"], [timeAgo(s.added), null, null]]] }))),
+			table: { head: ["Song", "Added"], rows: l.map((s) => [`${s.name} · ${songArtistNames(s)}`, dateLong(s.added)]) }
+		};
+	});
+}
+function cardSongsPerArtist () {
+	const list = activeArtists().map((k) => ({ k, n: songCount(k) })).sort((a, b) => b.n - a.n).slice(0, 10);
+	// also artists you don't follow but have many songs of
+	const names = new Map(); const counts = new Map();
+	for (const s of activeSongs()) for (const a of new Set(s.artists.map((x) => x.id || x.name))) counts.set(a, (counts.get(a) || 0) + 1);
+	for (const s of activeSongs()) for (const a of s.artists) names.set(a.id || a.name, a);
+	const all = [...counts.entries()].map(([id, n]) => ({ a: names.get(id), n })).filter((x) => x.a).sort((a, b) => b.n - a.n).slice(0, 10);
+	void list;
+	const image = new Map(D.artists.map((k) => [k.id, k]));
+	return card("Most common in your library", "Artists with the most liked songs", barRows(all.map((x) => { const k = x.a.id && image.get(x.a.id); return { name: x.a.name, value: x.n, text: full(x.n), pic: artistPic(k || x.a), onOpen: k ? () => artistDetail(k) : null, href: !k && x.a.id ? `https://open.spotify.com/artist/${x.a.id}` : null, tipRows: [x.a.name, [[`${full(x.n)} Songs`, null, "var(--accent)"]]] }; })),
+		{ head: ["Artist", "Songs"], rows: all.map((x) => [x.a.name, full(x.n)]) });
+}
+const BANDS = [[0, 1e4, "< 10K"], [1e4, 1e5, "10–100K"], [1e5, 1e6, "100K–1M"], [1e6, 1e7, "1–10M"], [1e7, 1e8, "10–100M"], [1e8, 1e9, "100M–1B"], [1e9, Infinity, "> 1B"]];
+function cardKnown (withStreams) {
+	if (!withStreams.length) return card("How well known are your songs?", "Total streams", h("div", { class: "empty", text: "Stream numbers arrive with the first full run." }));
+	const w = BANDS.map(([lo, hi]) => withStreams.filter((s) => songStreams(s) >= lo && songStreams(s) < hi).length);
+	return card("How well known are your songs?", `Distribution by streams (${full(withStreams.length)} songs with numbers)`, columns({ xs: BANDS.map((s) => s[2]), values: w, labels: BANDS.map((s) => s[2]), tipRows: (v) => `${full(v)} Songs`, tight: true, highlight: true }),
+		{ head: ["Streams", "Songs"], rows: BANDS.map((s, i) => [s[2], full(w[i])]) });
+}
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function cardHeat (songs) {
+	const fmt = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "numeric", hourCycle: "h23" });
+	const z = Array.from({ length: 7 }, () => new Array(24).fill(0));
+	for (const s of songs) {
+		const t = Object.fromEntries(fmt.formatToParts(new Date(s.added)).map((p) => [p.type, p.value]));
+		const wd = WEEKDAYS.indexOf(t.weekday.replace(".", ""));
+		if (wd >= 0) z[wd][Number(t.hour) % 24]++;
+	}
+	const max = Math.max(...z.flat(), 1);
+	const grid = h("div", { class: "heat" });
+	grid.append(h("div"), ...Array.from({ length: 24 }, (_, hh) => h("div", { class: "hour", text: hh % 3 === 0 ? String(hh) : "" })));
+	z.forEach((row, t) => {
+		grid.append(h("div", { class: "wd", text: WEEKDAYS[t] }));
+		row.forEach((v, hh) => {
+			const z1 = h("div", { class: "cell", tabindex: "0", style: v ? `background:color-mix(in srgb, var(--accent) ${Math.round(18 + (v / max) * 82)}%, var(--surface))` : "" });
+			hover(z1, `${WEEKDAYS[t]}, ${hh}–${hh + 1} h`, [[`${full(v)} Songs`, null, "var(--accent)"]]);
+			grid.append(z1);
+		});
+	});
+	const tab = { head: ["Day", ...Array.from({ length: 24 }, (_, i) => String(i))], rows: z.map((r, t) => [WEEKDAYS[t], ...r.map(String)]) };
+	return card("When you add songs", "Weekday and time of day you hearted a song (your local time)", grid, tab, "wide");
+}
+
+/* ---------- view: artists ---------- */
+const artistState = { sort: "listeners", dir: -1, search: "" };
+// text sortOptions ascending (A–Z), numbers and dates descending (biggest first), "since" ascending (longest first)
+const defaultDirection = (key) => (["name", "artists", "album", "since"].includes(key) ? 1 : -1);
+const arrow = (dir) => (dir > 0 ? "▲" : "▼");
+// compare numbers/text, missing values always go last (whatever the direction)
+function comparator (value, dir) {
+	return (a, b) => {
+		const x = value(a), y = value(b);
+		if (x == null && y == null) return 0;
+		if (x == null) return 1;
+		if (y == null) return -1;
+		return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir;
+	};
+}
+function artistsView () {
+	const root = $("#v-artists");
+	const sortOptions = [["listeners", "Listeners"], ["delta", "Change"], ["songs", "Liked songs"], ["streams", "Streams"], ["since", "Listening since"], ["name", "Name"]];
+	const grid = h("div", { class: "agrid" });
+	const counter = h("div", { class: "counter" });
+	const chips = h("div", { class: "chips", role: "group", "aria-label": "Sort by" });
+	const search = h("input", { class: "search", type: "search", placeholder: "Search artists …", "aria-label": "Search artists" });
+	const render = () => {
+		chips.replaceChildren(...sortOptions.map(([id, t]) => {
+			const active = artistState.sort === id;
+			return h("button", { class: "chip", type: "button", "aria-pressed": String(active), title: active ? "Click again to reverse the order" : `Sort by ${t}`, onclick: () => { if (active) artistState.dir = -artistState.dir; else { artistState.sort = id; artistState.dir = defaultDirection(id); } render(); } }, t, active ? h("span", { class: "sort-arrow", text: arrow(artistState.dir) }) : null);
+		}));
+		const list = D.artists.map((k) => ({ k, w: artistValues(k), n: songCount(k), since: artistSince(k) })).filter((x) => x.k.name.toLowerCase().includes(artistState.search.trim().toLowerCase()));
+		const value = { name: (x) => x.k.name.toLowerCase(), songs: (x) => x.n, delta: (x) => x.w.delta, streams: (x) => x.w.streams, listeners: (x) => x.w.listeners, since: (x) => x.since }[artistState.sort];
+		list.sort(comparator(value, artistState.dir));
+		counter.textContent = `${list.length} artists`;
+		saveState();
+		grid.replaceChildren(...list.map(({ k, w, n, since }) => artistCard(k, w, n, since)));
+		if (!list.length) grid.replaceChildren(h("div", { class: "empty", text: "No matches." }));
+	};
+	search.addEventListener("input", () => { artistState.search = search.value; render(); });
+	search.value = artistState.search;
+	root.replaceChildren(h("div", { class: "toolbar" }, search, chips, counter), grid);
+	render();
+}
+function artistCard (k, w, n, since) {
+	const values = k.history.map((v) => v.listeners);
+	const delta = w.delta == null ? h("span", { class: "delta neutral", text: D.days.length < 2 ? "Comparison follows" : "No comparison" }) : h("span", { class: `delta ${w.delta > 0 ? "up" : w.delta < 0 ? "down" : "neutral"}`, text: `${w.delta > 0 ? "▲" : w.delta < 0 ? "▼" : "■"} ${percent(w.delta)}` });
+	return h("button", { class: "acard", type: "button", onclick: () => artistDetail(k) },
+		h("div", { class: "ahead" }, artistPic(k),
+			h("div", { style: "min-width:0" }, h("div", { class: "n", text: k.name }), h("div", { class: "m", text: `${full(n)} ${n === 1 ? "liked song" : "liked songs"}${k.former ? " · no longer followed" : ""}` }))),
+		h("div", { class: "z", style: w.listeners == null ? "color:var(--text-3)" : "" }, w.listeners == null ? "no number" : short(w.listeners), w.listeners == null ? null : h("small", { text: "listeners / month" })),
+		h("div", { class: "since", text: since ? `Listening since ${monthYear(since)}` : "" }),
+		h("div", { class: "foot" }, delta, sparkline(values.length ? values : [])));
+}
+
+/* ---------- details: artists and songs (each has a page) ---------- */
+function mini (l, w, d) { return h("div", {}, h("div", { class: "l", text: l }), h("div", { class: "w", text: w }), d ? h("div", { class: "d", text: d }) : null); }
+function openDialog (content) {
+	const dlg = $("#dlg");
+	document.body.append(tip); // keep the tooltip alive while the dialog content is replaced
+	dlg.replaceChildren(h("div", { class: "dlg" }, content));
+	if (!dlg.open) dlg.showModal();
+	dlg.querySelector(".dlg").scrollTop = 0;
+}
+const closeBtn = () => h("button", { class: "btn-small dlg-close", type: "button", text: "Close ✕", onclick: () => $("#dlg").close() });
+// one number over all measurements as a line, a note if there is only one
+function historyChart (history, field, name, color, fmtY = short, fmtTip = full) {
+	const points = history.filter((v) => v[field] != null);
+	if (!points.length) return h("div", { class: "empty", text: "No numbers for this yet." });
+	return h("div", {}, lines({ xs: dayLabels(points.map((v) => v.day)), series: [{ name, color, values: points.map((v) => v[field]) }], height: 190, fmtY, fmtTip, zeroBase: field === "daily" }),
+		points.length === 1 ? h("div", { class: "note", style: "margin-top:10px" }, h("b", { text: `First measurement: ${dayLong(points[0].day)}. ` }), "A line needs at least two measurements.") : null);
+}
+function songRows (list, max = 30) {
+	return h("div", { class: "song-rows" }, list.slice(0, max).map((s) => h("button", { class: "song-row", type: "button", onclick: () => songDetail(s) },
+		songPic(s),
+		h("div", { class: "t" }, h("b", { text: s.name }), h("span", { text: `${songArtistNames(s)} · since ${dateShort(s.added)}` })),
+		h("div", { class: "v", text: songStreams(s) == null ? "–" : short(songStreams(s)) }))));
+}
+
+function artistDetail (k) {
+	const w = artistValues(k), r = ranks();
+	const songs = [...(songsByArtist().get(k.id) || [])];
+	const since = artistSince(k), latest = artistLatest(k);
+	const total = activeSongs().length;
+	const perMonth = songs.length ? (() => { const m = monthsFrom(songs); const z = Object.fromEntries(m.map((x) => [x, 0])); for (const s of songs) z[s.added.slice(0, 7)]++; return { ms: m.slice(-24), values: m.map((x) => z[x]).slice(-24) }; })() : null;
+	openDialog([
+		h("div", { class: "dlg-head" }, artistPic(k, false),
+			h("div", {}, h("h3", { text: k.name }), h("a", { class: "sub", href: `https://open.spotify.com/artist/${k.id}`, target: "_blank", rel: "noopener noreferrer", text: "Open in Spotify ↗" })), closeBtn()),
+		h("div", { class: "mini" },
+			mini("Listening since", since ? monthYear(since) : "–", since ? `${dateLong(since)} · ${timeAgo(since)}` : "no liked song"),
+			mini("Monthly listeners", w.listeners == null ? "–" : full(w.listeners), r.k.get(k.id) ? `Rank ${r.k.get(k.id)} of ${r.aN} artists` : null),
+			mini("Total streams", w.streams == null ? "–" : short(w.streams), w.streams == null ? "not on kworb" : full(w.streams)),
+			mini("Streams per day", w.daily == null ? "–" : short(w.daily)),
+			mini("Your songs", full(songs.length), total ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format((songs.length / total) * 100)}% of your library` : null),
+			mini("Last added", latest ? dateShort(latest) : "–", latest ? timeAgo(latest) : null)),
+		h("h2", { text: "Monthly listeners over time" }), historyChart(k.history, "listeners", "Monthly listeners", "var(--c1)"),
+		h("h2", { text: "Total streams over time", style: "margin-top:18px" }), historyChart(k.history, "streams", "Total streams", "var(--c3)"),
+		perMonth ? [h("h2", { text: "When you added songs of theirs", style: "margin:18px 0 8px" }), columns({ xs: perMonth.ms.map(monthLong), values: perMonth.values, labels: perMonth.ms.map((m, i) => (i % 3 === (perMonth.ms.length - 1) % 3 ? monthShort(m).split(" ")[0] : "")), tipRows: (v) => `${full(v)} Songs`, tight: true })] : null,
+		songs.length ? [h("h2", { text: `Your songs by ${k.name}`, style: "margin:18px 0 8px" }), songRows([...songs].sort((a, b) => (songStreams(b) ?? -1) - (songStreams(a) ?? -1)))] : null
+	]);
+}
+
+function songDetail (s) {
+	const r = ranks();
+	const x = songStreams(s), td = songDaily(s);
+	const rank = r.s.get(s.id);
+	const better = x != null && r.sN ? Math.round(((r.sN - rank) / r.sN) * 100) : null;
+	const first = s.artists[0];
+	const more = first && first.id ? (songsByArtist().get(first.id) || []).filter((o) => o !== s).sort((a, b) => (songStreams(b) ?? -1) - (songStreams(a) ?? -1)) : [];
+	const followed = new Map(D.artists.map((k) => [k.id, k]));
+	openDialog([
+		h("div", { class: "dlg-head" }, songPic(s, false),
+			h("div", { style: "min-width:0" }, h("h3", { text: s.name }),
+				h("div", { class: "sub" }, ...s.artists.flatMap((a, i) => [i ? ", " : null, followed.get(a.id) ? h("button", { class: "link", type: "button", onclick: () => artistDetail(followed.get(a.id)), text: a.name }) : h("span", { text: a.name })])),
+				h("div", { class: "sub", text: s.album ? `Album: ${s.album}` : "" }),
+				h("a", { class: "sub", href: `https://open.spotify.com/track/${s.id}`, target: "_blank", rel: "noopener noreferrer", text: "Open in Spotify ↗" })), closeBtn()),
+		h("div", { class: "mini" },
+			mini("In your library since", dateShort(s.added), `${dateLong(s.added)} · ${timeAgo(s.added)}`),
+			mini("Total streams", x == null ? "–" : short(x), x == null ? "no number available" : full(x)),
+			mini("Streams per day", td == null ? "–" : short(td), td ? `≈ ${short(td * 365)} per year${dailyInfo(s).computed ? " · computed from the measurements" : ""}` : "comes with the second measurement"),
+			mini("Rank among your songs", rank ? `Rank ${rank}` : "–", rank ? `of ${r.sN} with numbers · more popular than ${better}%` : null),
+			mini("Liked song no.", full(r.pos.get(s.id)), `of ${full(activeSongs().length)}, by date added`),
+			mini("Length", durationText(s.duration), s.explicit ? "Explicit" : null)),
+		x != null && (lastWith(s.history, "streams") || {}).source === "spotify" ? h("div", { class: "note" }, h("b", { text: "Source: Spotify. " }), "The total comes from the public Spotify track page and is refreshed on every full run. There is no per-day number for it.") : null,
+		x == null ? h("div", { class: "note" }, h("b", { text: "No stream numbers. " }), "kworb.net does not know this artist or song. Everything else here comes from your Spotify library.") : null,
+		h("h2", { text: "Total streams over time" }), historyChart(s.history, "streams", "Total streams", "var(--c1)"),
+		h("h2", { text: "Streams per day over time", style: "margin-top:18px" }), historyChart(s.history, "daily", "Streams per day", "var(--c3)"),
+		more.length ? [h("h2", { text: `More by ${first.name} in your library`, style: "margin:18px 0 8px" }), songRows(more, 12)] : null
+	]);
+}
+
+/* ---------- view: songs ---------- */
+const songState = { sort: "added", dir: -1, search: "", onlyStreams: false, artists: "" };
+function songsView () {
+	const root = $("#v-songs");
+	const sortOptions = [["added", "Added on"], ["streams", "Total streams"], ["daily", "Streams per day"], ["name", "Title"], ["artists", "Artist"], ["album", "Album"]];
+	const names = [...new Set(activeSongs().map((s) => (s.artists[0] || {}).name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+	const search = h("input", { class: "search", type: "search", placeholder: "Title, artist or album …", "aria-label": "Search songs" });
+	const sortSelect = h("select", { class: "select", "aria-label": "Sort by" }, sortOptions.map(([id, t]) => h("option", { value: id, text: t })));
+	const direction = h("button", { class: "chip", type: "button" });
+	// set the sort: same key = flip the direction, new key = its default direction
+	const sortBy = (key) => {
+		if (songState.sort === key) songState.dir = -songState.dir;
+		else { songState.sort = key; songState.dir = defaultDirection(key); }
+		render();
+	};
+	// clickable column header
+	const head = (text, key, cls = "") => h("div", { class: cls }, h("button", { class: `sorthead${songState.sort === key ? " active" : ""}`, type: "button", title: `Sort by ${text}`, onclick: () => sortBy(key) }, text, songState.sort === key ? h("span", { class: "sort-arrow", text: arrow(songState.dir) }) : null));
+	const artistSelect = h("select", { class: "select", "aria-label": "Artist" }, h("option", { value: "", text: "All artists" }), names.map((n) => h("option", { value: n, text: n })));
+	const cb = h("input", { type: "checkbox", id: "only-streams" });
+	const check = h("label", { class: "check", for: "only-streams" }, cb, "Only with stream numbers");
+	const counter = h("div", { class: "counter" });
+	const tab = h("div", { class: "table" });
+	const render = () => {
+		const q = songState.search.trim().toLowerCase();
+		const l = activeSongs().filter((s) => (!q || `${s.name} ${s.album || ""} ${songArtistNames(s)}`.toLowerCase().includes(q)) && (!songState.onlyStreams || songStreams(s) != null) && (!songState.artists || s.artists.some((k) => k.name === songState.artists)));
+		const st = (s) => songStreams(s), td = (s) => songDaily(s);
+		const value = { added: (s) => s.added, name: (s) => s.name.toLowerCase(), artists: (s) => (s.artists[0]?.name || "").toLowerCase(), album: (s) => (s.album || "").toLowerCase() || null, streams: st, daily: td }[songState.sort];
+		l.sort(comparator(value, songState.dir));
+		sortSelect.value = songState.sort;
+		direction.textContent = `${arrow(songState.dir)} ${songState.dir > 0 ? "ascending" : "descending"}`;
+		direction.title = "Reverse the order";
+		const maxLog = Math.log10(Math.max(...l.map((s) => st(s) || 1), 10));
+		counter.textContent = `${full(l.length)} Songs`;
+		saveState();
+		const visible = l; // all rows, no expanding needed
+		tab.replaceChildren(h("div", { class: "trow headrow" }, h("div"), h("div", { class: "head-titles" }, head("Title", "name"), head("Artist", "artists")), head("Album", "album", "album"), head("Added", "added", "date"), head("Total streams", "streams"), head("Streams / day", "daily", "daily hide-sm")),
+			...visible.map((s) => {
+				const x = st(s);
+				return h("div", { class: "trow clickable", tabindex: "0", role: "button", "aria-label": `${s.name}: open details`, onclick: (e) => { if (!e.target.closest("a")) songDetail(s); }, onkeydown: (e) => { if (e.key === "Enter") songDetail(s); } },
+					songPic(s),
+					h("div", { class: "title" }, h("b", { text: s.name }), h("span", { text: songArtistNames(s) })),
+					h("div", { class: "album", text: s.album || "" }),
+					h("div", { class: "date", text: dateShort(s.added) }),
+					h("div", { class: "streamcell" }, x == null ? h("span", { style: "color:var(--text-3)", text: "–" }) : [h("div", { class: "minibar", style: `width:${Math.max(3, (Math.log10(Math.max(x, 1)) / maxLog) * 60)}%` }), h("span", { text: short(x) }), td(s) == null ? null : h("span", { class: "perdayline", text: `${short(td(s))} / day` })]),
+					h("div", { class: "daily", title: td(s) == null ? "" : `${full(td(s))} streams per day${dailyInfo(s).computed ? " (computed from the measurements)" : ""}` }, td(s) == null ? "–" : short(td(s)), h("a", { class: "ext", href: `https://open.spotify.com/track/${s.id}`, target: "_blank", rel: "noopener noreferrer", title: "Open in Spotify", text: "↗" })));
+			}));
+		if (!l.length) tab.append(h("div", { class: "empty", text: "No matches." }));
+	};
+	let t;
+	search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { songState.search = search.value; render(); }, 120); });
+	sortSelect.addEventListener("change", () => { songState.sort = sortSelect.value; songState.dir = defaultDirection(songState.sort); render(); });
+	direction.addEventListener("click", () => { songState.dir = -songState.dir; render(); });
+	artistSelect.addEventListener("change", () => { songState.artists = artistSelect.value; render(); });
+	cb.addEventListener("change", () => { songState.onlyStreams = cb.checked; render(); });
+	search.value = songState.search;
+	artistSelect.value = songState.artists;
+	cb.checked = songState.onlyStreams;
+	root.replaceChildren(h("div", { class: "toolbar" }, search, sortSelect, direction, artistSelect, check, counter), tab);
+	render();
+}
+
+/* ---------- view: history and comparison ---------- */
+// init: preselect only the very first time per kind, after that the selection stays as you left it (even empty)
+const cmp = { kind: "artists", metric: "streams", scale: "abs", picked: { artists: [], songs: [] }, colors: new Map(), init: { artists: false, songs: false } };
+const compareItems = (kind) => (kind === "artists"
+	? activeArtists().map((k) => ({ id: k.id, name: k.name, sub: "", history: k.history, image: k.image, big: (artistValues(k).streams ?? artistValues(k).listeners ?? -1) }))
+	: activeSongs().filter((s) => s.history.length).map((s) => ({ id: s.id, name: s.name, sub: songArtistNames(s), history: s.history, image: s.cover, big: songStreams(s) ?? -1 })));
+function toggleCompare (id) {
+	const list = cmp.picked[cmp.kind];
+	const i = list.indexOf(id);
+	if (i >= 0) { list.splice(i, 1); cmp.colors.delete(id); return; }
+	if (list.length >= 4) return;
+	const taken = new Set(cmp.colors.values());
+	cmp.colors.set(id, SLOTS.find((c) => !taken.has(c)));
+	list.push(id);
+}
+// search field with suggestions (for the many songs)
+function searchPicker (list, onChange) {
+	const chips = h("div", { class: "chips" });
+	const input = h("input", { class: "search", type: "search", placeholder: "Search a song to add …", "aria-label": "Search song" });
+	const suggestions = h("div", { class: "suggestions", hidden: true });
+	const render = () => {
+		const picked = cmp.picked.songs;
+		chips.replaceChildren(...picked.map((id) => { const x = list.find((l) => l.id === id); return x && h("button", { class: "chip", type: "button", "aria-pressed": "true", title: "Remove", onclick: () => { toggleCompare(id); onChange(); } }, h("i", { style: `background:${cmp.colors.get(id)}` }), x.name, " ✕"); }).filter(Boolean));
+		const q = input.value.trim().toLowerCase();
+		const hits = q ? list.filter((l) => !picked.includes(l.id) && `${l.name} ${l.sub}`.toLowerCase().includes(q)).slice(0, 8) : [];
+		suggestions.hidden = !hits.length;
+		suggestions.replaceChildren(...hits.map((x) => h("button", { class: "sugg", type: "button", disabled: picked.length >= 4, onclick: () => { toggleCompare(x.id); input.value = ""; onChange(); } }, h("b", { text: x.name }), h("span", { text: x.sub }))));
+	};
+	input.addEventListener("input", render);
+	render();
+	return h("div", { class: "picker" }, chips, h("div", { class: "picker-field" }, input, suggestions));
+}
+function compareView () {
+	const root = $("#v-compare");
+	const chart = h("div");
+	const controls = h("div");
+	const tableBox = h("div");
+	const winnersBox = h("div");
+	function preselect (kind) {
+		if (cmp.init[kind]) return;
+		cmp.init[kind] = true;
+		if (cmp.picked[kind].length) return;
+		for (const x of [...compareItems(kind)].filter((e) => e.history.some((v) => v[cmp.metric] != null)).sort((a, b) => b.big - a.big).slice(0, 3)) toggleCompare(x.id);
+	}
+	function render () {
+		saveState();
+		preselect(cmp.kind);
+		const kind = cmp.kind;
+		const metrics = kind === "artists" ? [["streams", "Total streams"], ["daily", "Streams per day"], ["listeners", "Monthly listeners"]] : [["streams", "Total streams"], ["daily", "Streams per day"]];
+		if (!metrics.some(([id]) => id === cmp.metric)) cmp.metric = "streams";
+		const chip = (list, current, set) => h("div", { class: "chips" }, list.map(([id, t]) => h("button", { class: "chip", type: "button", "aria-pressed": String(current === id), text: t, onclick: () => { set(id); render(); } })));
+		const items = compareItems(kind);
+		const select = kind === "artists"
+			? h("div", { class: "chips", role: "group", "aria-label": "Pick artists" }, [...items].sort((a, b) => b.big - a.big).map((k) => { const on = cmp.picked.artists.includes(k.id); const hasData = k.history.some((v) => v[cmp.metric] != null);
+			return h("button", { class: "chip", type: "button", "aria-pressed": String(on), disabled: !on && cmp.picked.artists.length >= 4, style: hasData ? "" : "opacity:0.5", title: hasData ? "" : "No numbers for this metric", onclick: () => { toggleCompare(k.id); render(); } }, on ? h("i", { style: `background:${cmp.colors.get(k.id)}` }) : null, k.name); }))
+			: searchPicker(items, render);
+		controls.replaceChildren(
+			h("div", { class: "toolbar" }, h("span", { class: "label", text: "Compare" }), chip([["artists", "Artists"], ["songs", "Songs"]], kind, (v) => { cmp.kind = v; }), h("span", { class: "label", text: "Metric" }), chip(metrics, cmp.metric, (v) => { cmp.metric = v; }), h("span", { class: "label", text: "Display" }), chip([["abs", "Absolute"], ["zoom", "Zoomed"], ["percent", "Growth in %"]], cmp.scale, (v) => { cmp.scale = v; })),
+			h("div", { class: "toolbar" }, select));
+		const days = D.days;
+		const series = cmp.picked[kind].map((id) => {
+			const x = items.find((e) => e.id === id);
+			if (!x) return null;
+			const raw = days.map((t) => { const v = x.history.find((z) => z.day === t); return v ? v[cmp.metric] : null; });
+			const base = raw.find((v) => v != null && v > 0);
+			const values = cmp.scale === "percent" && days.length > 1 ? raw.map((v) => (v == null || !base ? null : (v / base - 1) * 100)) : raw;
+			return { x, raw, values, name: x.name, color: cmp.colors.get(id) };
+		}).filter(Boolean);
+		const title = { streams: "Total streams", daily: "Streams per day", listeners: "Monthly listeners" }[cmp.metric];
+		const isPercent = cmp.scale === "percent" && days.length > 1; // with a single measurement there is no growth, show absolute
+		const fmtPct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(Math.abs(v))}%`;
+		const hasValues = series.some((r) => r.values.some((v) => v != null));
+		// nothing to show: say why, and if another metric has numbers offer a one-click switch
+		const emptyMessage = () => {
+			if (!series.length) return h("div", { class: "empty", text: `Pick up to four ${kind === "artists" ? "artists" : "songs"} above.` });
+			const other = metrics.find(([id]) => id !== cmp.metric && series.some((r) => r.x.history.some((v) => v[id] != null)));
+			return h("div", { class: "empty" }, `No numbers for “${title}” for ${series.map((r) => r.name).join(", ")}. Streams come from kworb.net, which is missing small artists and songs.`,
+				other ? h("div", { style: "margin-top:14px" }, h("button", { class: "chip", type: "button", text: `Show “${other[1]}” instead`, onclick: () => { cmp.metric = other[0]; render(); } })) : null);
+		};
+		const content = h("div", {}, series.length > 1 ? h("div", { class: "legend" }, series.map((r) => h("span", {}, h("i", { style: `background:${r.color}` }), r.name))) : null,
+			hasValues ? lines({ xs: dayLabels(days), series: series.map((r) => ({ name: r.name, color: r.color, values: r.values })), height: 300, zeroBase: !isPercent && cmp.scale !== "zoom", showDelta: !isPercent, fmtY: isPercent ? fmtPct : short, fmtTip: isPercent ? fmtPct : full }) : emptyMessage());
+		const tab = { head: ["Day", ...series.map((r) => r.name)], rows: days.map((t, i) => [dayShort(t), ...series.map((r) => (r.values[i] == null ? "–" : isPercent ? fmtPct(r.values[i]) : full(r.values[i])))]) };
+		chart.replaceChildren(card(`${title} compared`, `Measured on: ${days.length ? days.map(dayShort).join(", ") : "none yet"}`, content, series.length ? tab : null));
+		// summary since the first measurement
+		const rows = series.map((r) => { const ok = r.raw.map((v, i) => [v, i]).filter(([v]) => v != null); if (!ok.length) return null; const [v0, i0] = ok[0], [v1, i1] = ok[ok.length - 1]; return [r.name, dayShort(days[i0]), full(v0), dayShort(days[i1]), full(v1), ok.length > 1 ? `${v1 - v0 >= 0 ? "+" : "−"}${full(Math.abs(v1 - v0))}` : "–", ok.length > 1 && v0 ? fmtPct(((v1 / v0) - 1) * 100) : "–"]; }).filter(Boolean);
+		tableBox.replaceChildren(rows.length ? h("div", { class: "card", style: "margin-top:16px" }, h("div", { class: "card-head" }, h("div", {}, h("h2", { text: "Since the first measurement" }), h("div", { class: "sub", text: "What changed between the first and the last measurement" }))), buildTable({ head: ["", "From", "Value", "To", "Value", "Change", "in %"], rows })) : "");
+		winnersLosers();
+	}
+	function winnersLosers () {
+		const artistList = activeArtists();
+		const makeCard = (title, sub, list, fmt) => card(title, sub, h("div", { class: "rows" }, list.map(({ name, d, k }) => {
+			const max = Math.max(...list.map((x) => Math.abs(x.d)), 1);
+			return h("div", { class: "row clickable", tabindex: "0", onclick: () => k && artistDetail(k) }, h("div", { class: "name", title: name }, h("span", { text: name })),
+				h("div", { class: "track" }, h("div", { class: "bar", style: `width:${Math.max(0.5, (Math.abs(d) / max) * 70)}%;background:${d >= 0 ? "var(--accent)" : "var(--down)"}` }), h("span", { class: "value", text: `${d >= 0 ? "▲" : "▼"} ${fmt(d)}` })));
+		})), { head: ["Artist", "Change"], rows: list.map(({ name, d }) => [name, fmt(d)]) });
+		const listeners = artistList.map((k) => ({ k, name: k.name, d: artistValues(k).delta })).filter((x) => x.d != null).sort((a, b) => b.d - a.d);
+		const streams = artistList.map((k) => { const p = k.history.filter((v) => v.streams != null); return p.length > 1 ? { k, name: k.name, d: p[p.length - 1].streams - p[p.length - 2].streams } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
+		const cards = [];
+		if (listeners.length) cards.push(makeCard("Listeners: winners and losers", "Change in monthly listeners since the measurement before", listeners, (d) => percent(d)));
+		if (streams.length) cards.push(makeCard("New streams", "Growth of the total streams since the measurement before", streams, (d) => `${d >= 0 ? "+" : "−"}${short(Math.abs(d))}`));
+		winnersBox.replaceChildren(cards.length ? h("div", { class: "cardgrid", style: "margin-top:16px" }, cards) : h("div", { class: "note", style: "margin-top:16px" }, h("b", { text: "Winners and losers " }), "show up as soon as there is a second measurement."));
+	}
+	root.replaceChildren(h("div", { class: "note" }, D.days.length < 2 ? [h("b", { text: `First measurement: ${D.days[0] ? dayLong(D.days[0]) : "none yet"}. ` }), "Lines and the comparison show up from the second measurement on."] : `${D.days.length} measurements, the last one on ${dayLong(D.days[D.days.length - 1])}.`),
+		controls, chart, tableBox, winnersBox);
+	render();
+}
+
+/* ---------- start ---------- */
+const VIEWS = [["overview", "Overview", overview], ["artists", "Artists", artistsView], ["songs", "Liked songs", songsView], ["compare", "History", compareView]];
+const built = new Set();
+let currentTab = null;
+const CACHE = "spotify-stats-data-v1";
+const SCROLL = "spotify-stats-scroll";
+const readCache = () => { try { const d = JSON.parse(localStorage.getItem(CACHE)); return d && Array.isArray(d.days) && Array.isArray(d.songs) ? d : null; } catch { return null; } };
+const writeCache = (d) => { try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch { /* storage full: ignore */ } };
+
+// sorting, search and selection survive a reload (localStorage)
+const STATE_KEY = "spotify-stats-state-v1";
+function loadState () {
+	try {
+		const z = JSON.parse(localStorage.getItem(STATE_KEY));
+		if (!z) return;
+		Object.assign(artistState, z.k || {});
+		Object.assign(songState, z.s || {});
+		if (z.v) {
+			Object.assign(cmp, { kind: z.v.kind || cmp.kind, metric: z.v.metric || cmp.metric, scale: z.v.scale || cmp.scale });
+			if (z.v.picked && Array.isArray(z.v.picked.artists) && Array.isArray(z.v.picked.songs)) cmp.picked = z.v.picked;
+			cmp.colors = new Map(z.v.colors || []);
+			if (z.v.init) cmp.init = { artists: Boolean(z.v.init.artists), songs: Boolean(z.v.init.songs) };
+			// older saved states without "init": an existing selection counts as set
+			else cmp.init = { artists: cmp.picked.artists.length > 0, songs: cmp.picked.songs.length > 0 };
+		}
+	} catch { /* ignore broken entries */ }
+}
+function saveState () {
+	try { localStorage.setItem(STATE_KEY, JSON.stringify({ k: artistState, s: songState, v: { kind: cmp.kind, metric: cmp.metric, scale: cmp.scale, picked: cmp.picked, colors: [...cmp.colors], init: cmp.init } })); } catch { /* ignore */ }
+}
+
+function show (id, upper = true) {
+	currentTab = id;
+	for (const [i, , fn] of VIEWS) {
+		$(`#v-${i}`).hidden = i !== id;
+		if (i === id && !built.has(i)) { built.add(i); fn(); }
+	}
+	$("#tabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.id === id)));
+	history.replaceState(null, "", `#${id}`);
+	hideTip();
+	if (upper) window.scrollTo(0, 0);
+}
+function showError (text) {
+	const other = $("#error-box");
+	if (other) other.remove();
+	for (const l of document.querySelectorAll(".loading")) l.remove();
+	$("main").prepend(h("div", { class: "errorbox", id: "error-box", role: "alert" }, h("span", { text }), h("button", { class: "btn-small", type: "button", text: "Reload", onclick: () => location.reload() })));
+}
+// build the view from the (new) data, tab and scroll position stay as they are
+function renderAll (still) {
+	$("#demo-note").hidden = !D.demo;
+	if (D.demo) document.title = "Spotify stats (demo)";
+	const l = D.days.length;
+	$("#updated").textContent = l ? `Last measurement: ${dayLong(D.days[l - 1])}${l > 1 ? ` · ${l} measurements` : ""}` : "No run yet";
+	RANKS = null; SONGS_BY = null; built.clear();
+	const hash = VIEWS.some(([i]) => `#${i}` === location.hash) ? location.hash.slice(1) : "overview";
+	const y = still ? window.scrollY : (() => { try { const s = JSON.parse(sessionStorage.getItem(SCROLL)); return s && s.id === hash ? s.y : 0; } catch { return 0; } })();
+	show(currentTab || hash, false);
+	// content is there now: back to the old position
+	requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
+}
+// fetch the numbers and swap them in if they changed
+async function refresh (quiet) {
+	let fresh;
+	try {
+		if (window.DEMO_DATA) {
+			// demo/index.html has its numbers built in, so it also opens with a double click
+			fresh = window.DEMO_DATA;
+		} else {
+			const res = await fetch("data.json", { cache: "no-store" });
+			if (!res.ok) throw new Error(`server answered ${res.status}`);
+			fresh = await res.json();
+		}
+	} catch (e) {
+		if (!D) { $("#v-overview").replaceChildren(); showError(`Could not load the data (${e.message}).`); }
+		else showError("No connection to the server right now, showing the last saved numbers.");
+		return;
+	}
+	if (!D || JSON.stringify(fresh) !== JSON.stringify(D)) {
+		D = fresh;
+		writeCache(D);
+		renderAll(quiet);
+	}
+}
+
+// progress of a running collect.js: look slowly while idle, often while a run is going
+let wasRunning = false;
+async function pollProgress () {
+	if (D && D.demo) return;
+	let p = { running: false };
+	try {
+		const res = await fetch("progress.json", { cache: "no-store" });
+		if (res.ok) p = await res.json();
+	} catch { /* server away, try again later */ }
+	document.body.classList.toggle("running", Boolean(p.running));
+	$("#run").classList.toggle("on", Boolean(p.running));
+	if (p.running) {
+		const left = p.etaSec >= 5400 ? `about ${(p.etaSec / 3600).toFixed(1)} h left` : p.etaSec >= 90 ? `about ${Math.round(p.etaSec / 60)} min left` : p.etaSec >= 10 ? "less than 2 min left" : "almost done";
+		$("#run").textContent = `Collecting · ${p.label}${p.n ? ` ${p.done}/${p.n}` : ""} · ${Math.round(p.pct * 100)}% · ${left}`;
+		$("#runbar").style.width = `${Math.round(p.pct * 1000) / 10}%`;
+	} else {
+		$("#runbar").style.width = "0";
+	}
+	if (wasRunning && !p.running) await refresh(true);
+	wasRunning = Boolean(p.running);
+	setTimeout(pollProgress, p.running ? 3000 : 20000);
+}
+
+async function start () {
+	$("#tabs").replaceChildren(...VIEWS.map(([id, t]) => h("button", { type: "button", role: "tab", "data-id": id, "aria-selected": "false", text: t, onclick: () => show(id) })));
+	$("#dlg").addEventListener("click", (e) => { if (e.target === $("#dlg")) $("#dlg").close(); });
+	// remember the position (for the next reload)
+	let st;
+	const remember = () => { try { sessionStorage.setItem(SCROLL, JSON.stringify({ id: currentTab, y: window.scrollY })); } catch { /* ignore */ } };
+	addEventListener("scroll", () => { clearTimeout(st); st = setTimeout(remember, 150); }, { passive: true });
+	addEventListener("pagehide", remember);
+	// 1) show the last saved numbers right away, 2) fetch fresh ones and swap them in quietly
+	loadState();
+	const cached = readCache();
+	if (cached) { D = cached; renderAll(false); }
+	await refresh(Boolean(cached));
+	pollProgress();
+}
+// never end up with an empty black screen on a script error
+addEventListener("error", (e) => showError(`Error on the page: ${e.message}`));
+addEventListener("unhandledrejection", (e) => showError(`Error on the page: ${e.reason && e.reason.message ? e.reason.message : e.reason}`));
+start();
+</script>
+</body>
+</html>

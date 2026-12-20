@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect Spotify stats every Friday evening
+
+[Timer]
+OnCalendar=Fri 20:00:00
+# if the machine was off, run at the next start
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+# your numbers
+data/
+
+# tokens and config normally live in ~/.config, just in case
+.env
+*token*.json
+
+# misc
+node_modules/
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+
+# backups and design previews
+*.vor-*
+vorschau/

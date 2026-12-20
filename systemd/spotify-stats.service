@@ -1,0 +1,16 @@
+[Unit]
+Description=Collect Spotify stats
+After=network-online.target
+StartLimitIntervalSec=1d
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+# adjust the paths, %h is your home directory
+WorkingDirectory=%h/spotify-stats
+ExecStart=/usr/bin/node %h/spotify-stats/collect.js
+Nice=10
+TimeoutStartSec=8h
+# if a run fails (no network, ...) try again after 30 min
+Restart=on-failure
+RestartSec=30min
